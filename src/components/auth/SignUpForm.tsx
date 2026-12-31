@@ -2,14 +2,8 @@
 
 import { useState } from "react";
 import { Button, InputField, PasswordField, SelectField } from "@/components/ui";
-import type { SelectOption } from "@/components/ui";
-
-const USER_ROLES: SelectOption[] = [
-	{ value: "requester", label: "Requester / User" },
-	{ value: "team_member", label: "Team member" },
-	{ value: "project_manager", label: "Project manager (PM)" },
-	{ value: "hod", label: "Head of Division (HoD)" },
-];
+import { USER_ROLES } from "@/config/constants";
+import type { UserRole } from "@/types";
 
 interface SignUpFormProps {
 	onSignIn: () => void;
@@ -18,7 +12,7 @@ interface SignUpFormProps {
 export function SignUpForm({ onSignIn }: SignUpFormProps) {
 	const [fullName, setFullName] = useState("");
 	const [email, setEmail] = useState("");
-	const [role, setRole] = useState("requester");
+	const [role, setRole] = useState<UserRole>("requester");
 	const [password, setPassword] = useState("");
 
 	return (
@@ -65,7 +59,7 @@ export function SignUpForm({ onSignIn }: SignUpFormProps) {
 					label="Role"
 					options={USER_ROLES}
 					value={role}
-					onChange={(event) => setRole(event.target.value)}
+					onChange={(event) => setRole(event.target.value as UserRole)}
 				/>
 			</div>
 
