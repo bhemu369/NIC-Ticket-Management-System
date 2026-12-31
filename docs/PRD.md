@@ -49,7 +49,7 @@ Each goal has a proposed pilot indicator. The targets require stakeholder review
 | G-04. Restore task completion | K-04. Eligible cases have confirmed success at the end of the proposed seven-day period after the first remedy offer. | At least 80% |
 | G-05. Learn from repeat failures | K-05. Repeat incidents receive a review of the earlier fix and a prevention decision by the next sprint review. | At least 90% |
 
-The PM and HoD should compare two baseline sprints with the next two comparable sprints. Evaluate K-01 separately across languages and access needs. Review counts, failed retries, unanswered invitations and users still waiting for a remedy alongside K-04. Extend observation if a few cases dominate the result.
+The PM and HoD should compare two baseline sprints with the next two comparable sprints. Evaluate K-01 separately across access needs. Review counts, failed retries, unanswered invitations and users still waiting for a remedy alongside K-04. Extend observation if a few cases dominate the result.
 
 ## 4. Pilot scope
 
@@ -95,7 +95,7 @@ Each capability is **Must** unless marked **Should** or **Future**. The original
 ### Reporting and collaboration
 
 - **PR-05** Requesters can report bugs, complaints, incidents, support needs and suggestions, including features and improvements.
-- **PR-06** Hindi, English and mixed-language reports support optional evidence and safe retries.
+- **PR-06** English-language reports support optional evidence and safe retries.
 - **PR-07** Requesters can track a reference, reply, request reopening and rate the outcome.
 - **PR-08** Staff can create, edit, find and filter internal work.
 - **PR-09** Staff can distinguish private notes from replies and collaborate using files, mentions and watchers.
@@ -152,7 +152,7 @@ Review duplicate intake, incorrect grouping, hidden unmet demand and recurring i
 | Decision | Agreement needed | Proposed participants |
 | --- | --- | --- |
 | D-01 | Pilot project, intake route and relationship with the existing desk | HoD and PM |
-| D-02 | Eligible requesters, sign-in and recovery | HoD and identity owner |
+| D-02 | Eligible requesters and account recovery; Better Auth is the selected authentication library | HoD and identity owner |
 | D-03 | Severity, service targets, calendar, deadlines and escalation cover | PM, HoD and service owner |
 | D-04 | Sprint length, capacity, estimates, work limits and exceptions | PM and team |
 | D-05 | Verification eligibility, reminders, closure and reopening | PM and requesters |
@@ -165,7 +165,7 @@ Review duplicate intake, incorrect grouping, hidden unmet demand and recurring i
 Demonstrate these outcomes with the four roles before live use.
 
 - **AC-01** A PM change preserves responsibility and removes obsolete access.
-- **AC-02** A mobile user can submit mixed-language feedback after an interruption.
+- **AC-02** A mobile user can submit English-language feedback after an interruption.
 - **AC-03** Several reports can share a fix while conversations stay private.
 - **AC-04** A critical incident can interrupt work without erasing the sprint plan.
 - **AC-05** Delayed work retains its age and earns credit once.

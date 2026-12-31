@@ -24,13 +24,13 @@ One National Informatics Centre (NIC) division manages one or more software proj
 
 ### 2.1 Operating environment
 
-The requester portal and internal workspace support mobile and desktop use. The approved identity service supplies sign-in and recovery. Optional microphone access supports voice reports. The pilot depends on an approved identity process, a project calendar and access to authorized records. No dedicated hardware, operating system or deployment platform is prescribed.
+The requester portal and internal workspace support mobile and desktop use. Better Auth supplies the application's authentication and session management. The approved account recovery process and eligible requester policy remain subject to D-02. Optional microphone access supports voice reports. The pilot depends on the approved identity process, a project calendar and access to authorized records. No dedicated hardware, operating system or deployment platform is prescribed.
 
 | Interface | Expected behavior on failure |
 | --- | --- |
 | Intake and personal tracking | Preserve valid input, explain what is missing and allow a safe retry. |
 | Project workspace | Reject stale or unauthorized decisions without overwriting current work. |
-| Identity service | Deny unverifiable access and show the approved recovery route. |
+| Authentication | Deny unverifiable access and show the approved recovery route. |
 | Files and audio | Show accepted limits before selection and identify rejected evidence. Keep text intake usable. |
 | Notifications | Keep each action in its owner's queue when an alert is missed or delayed. |
 | Existing Service Desk | Provide approved guidance for out-of-scope requests. Do not silently forward reports or require duplicate entry. |
@@ -66,7 +66,7 @@ Use the requester view for personal reports, including those submitted by staff.
 ### 3.2 Report submission
 
 - **IN-01** Require an eligible project, a valid report type and nonblank description or permitted recording. Preselect a sole eligible project. Warn against sharing passwords, one-time codes and unrelated personal data.
-- **IN-02** Issue a stable project reference, receipt time, New status and next step. Add the same report to PM triage. Preserve Hindi, English and mixed text.
+- **IN-02** Issue a stable project reference, receipt time, New status and next step. Add the same report to PM triage. Preserve English text.
 - **IN-03** Retain safe draft input after interruption. A retry of the same submission returns the existing receipt if accepted. A deliberate second report receives a new reference.
 - **IN-04** Permit preview and removal before sending. Identify individual upload failures and allow later attachment without resubmitting a ticket.
 - **IN-05** Let requesters find their reports by reference or status, view the conversation, reply, request reopening and rate the outcome. A rating does not change recovery.
@@ -230,7 +230,7 @@ K-01 is assessed through a usability exercise. Divide independent completions by
 - **NFR-05** Reject conflicting stale decisions with a refresh prompt. Concurrent starts cannot exceed routine WIP capacity.
 - **NFR-06** After confirmation, a fresh authorized read shows the change and history. For an uncertain result provide reconciliation before retry.
 - **NFR-07** Support keyboard operation, logical focus order, visible focus, accessible labels and errors. Provide alternatives to dragging, color and audio.
-- **NFR-08** Preserve mixed-language text on mobile and desktop. Identify invalid fields and corrections. Offer a list alternative to the board.
+- **NFR-08** Preserve English text on mobile and desktop. Identify invalid fields and corrections. Offer a list alternative to the board.
 - **NFR-09** Preserve core intake, records and action queues if optional features or alerts fail. Distinguish unavailable results from empty lists.
 - **NFR-10** Withhold evidence that cannot be authorized or validated. Permit submission without optional evidence. Never expose technical diagnostics to requesters.
 
@@ -258,7 +258,7 @@ Use controlled data and separate test identities. Record the version, policy val
 | --- | --- | --- |
 | V-01 | Switch from PM to member in another test project. Deny restricted reads, stale sessions and saved links after deactivation. | AC-01 |
 | V-02 | Reject a duplicate code and premature archival. Replace a PM during an incident and verify transfer, access removal and preserved history. | AC-01 |
-| V-03 | Interrupt a mixed-language mobile submission after receipt. Retry once, then deliberately resubmit. Expect two distinct tickets in total. | AC-02 |
+| V-03 | Interrupt an English-language mobile submission after receipt. Retry once, then deliberately resubmit. Expect two distinct tickets in total. | AC-02 |
 | V-04 | Ask for clarification, defer a suggestion, redirect a request and withdraw another. Each shows a reason and next step. A rating leaves recovery unchanged. | AC-02, AC-08 |
 | V-05 | Test optional features on and off. Verify preview, notice withdrawal and filtered export. Two post-release defects out of ten attributable defects yield 20%. | D-08 |
 | V-06 | Delay a notice, revoke watcher access and retry. The action stays visible to its owner. No duplicate or private notice reaches others. | AC-02 |

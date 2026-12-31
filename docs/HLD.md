@@ -1,6 +1,6 @@
 # Project-Based Ticket Management System
 
-**High-Level Design (HLD)** · NIC-PTM-HLD v0.1 · 30 December 2026 · Draft for engineering review
+**High-Level Design (HLD)** · NIC-PTM-HLD v0.2 · 30 December 2026 · Draft for engineering review
 
 **Baseline** — [PRD v0.2](PRD.md) and [SRS v0.2](SRS.md) · **Scope** — One National Informatics Centre (NIC) division, starting with one project
 
@@ -8,7 +8,7 @@
 
 ## 1. Architecture overview
 
-**Proposed design.** Build a modular monolith around the existing Next.js and TypeScript application. Business modules share one codebase. It runs as a web application and a background worker. PostgreSQL holds business records, history and pending tasks. A private file store holds evidence.
+**Proposed design.** Build a modular monolith around the existing Next.js and TypeScript application. The web application and background worker share business modules. Both use [Drizzle ORM](#accepted-data-access-decision) to access business records, history and pending tasks in PostgreSQL 17. A private file store holds evidence.
 
 **A ticket, a fix and a recovery have different owners.** Eight people may report the same failure. The team delivers one fix. If six people confirm success, the project manager still sees two people needing follow-up. Each conversation stays private.
 
@@ -30,11 +30,11 @@ flowchart TD
     M["Project manager"] -->|Triage and approval| T
     E["Team member"] -->|Work and evidence| T
     H["Head of Division"] -->|Oversight and decisions| T
-    T -->|Sign-in and recovery| I["Approved identity service"]
+    T -->|Authentication and sessions| I["Better Auth"]
     T -->|Private replies| R
 ```
 
-A project is the unit of ownership and access within the division. People can hold different roles across projects. The requester portal and staff workspace share one application. Both use an approved identity process. A staff member filing a personal report uses the requester view.
+A project is the unit of ownership and access within the division. People can hold different roles across projects. The requester portal and staff workspace share one application. Better Auth handles authentication and sessions; requester eligibility and account recovery follow the approved D-02 policy. A staff member filing a personal report uses the requester view.
 
 The pilot needs no connection to another project application. The portal can show approved guidance for the existing NIC Service Desk. It does not forward tickets or exchange records with that desk. The system records business cut-offs from approved sources. Authority over the official date stays outside the system.
 
@@ -48,10 +48,10 @@ Arrows show who initiates a request. The web process and worker share business m
 flowchart TD
     B["Browser"] -->|HTTPS| G["Reverse proxy"]
     G -->|Route requests| W["Next.js web application"]
-    W -->|Verify identity| I["Identity service"]
-    W -->|Read and commit| D[("PostgreSQL")]
+    W -->|Authentication and session management| I["Better Auth"]
+    W -->|Read and commit via Drizzle ORM| D[("PostgreSQL 17")]
     W -->|Upload and retrieve| F[("Private file store")]
-    J["Background worker"] -->|Claim tasks and record results| D
+    J["Background worker"] -->|Process jobs via Drizzle ORM| D
     J -->|Validate pending files| F
 ```
 
@@ -157,7 +157,7 @@ A correction to grouping or eligibility requires a reason and a labelled revisio
 
 ## 6. Access and data protection
 
-**Authorization.** The identity service establishes who signed in. The application checks active session, current project, role, resource relationship and audience on each protected operation. It denies unverifiable access without revealing whether a private record exists. Saved links, counts, history, downloads, searches and queued notices use the same checks. Protected responses bypass shared caches.
+**Authorization.** Better Auth establishes the signed-in user and session. The application checks active session, current project, role, resource relationship and audience on each protected operation. It denies unverifiable access without revealing whether a private record exists. Saved links, counts, history, downloads, searches and queued notices use the same checks. Protected responses bypass shared caches.
 
 **Ownership changes.** Each active project needs one eligible PM to accept work. A transfer moves pending decisions and management rights together while preserving authorship. Removal takes effect on the next protected request. A vacancy stops new work and alerts the HoD. Archival requires completed work or an accountable handover. A late reply follows the original case and authorized handover route without granting access to the destination project.
 
@@ -199,11 +199,21 @@ Use the [SRS quality requirements](SRS.md#5-quality-requirements) for thresholds
 | Planning and time | Reconcile the deadline, WIP exception, sprint baseline and delivery history. | V-08, V-09, V-10, V-11, V-12 |
 | Delivery and reporting | Follow a staged release through retry, late reply and role-specific totals. | V-13, V-14, V-15, V-17 |
 | Pilot independence | Disable optional features and complete the journey without external project integrations. | V-05, V-23 |
-| Accessible journeys | Exercise mixed-language forms, keyboard actions and the equivalent list view on mobile and desktop. | V-20 |
+| Accessible journeys | Exercise English-language forms, keyboard actions and the equivalent list view on mobile and desktop. | V-20 |
 | Performance and notices | Run the SRS reference workload with 50 concurrent sessions. Measure percentiles, failures and notice delay separately. | V-21 |
 | Continuity | Measure the service month and demonstrate restoration against the proposed four-hour recovery time and 15-minute maximum data loss. | V-22 |
 
 ## 8. Decisions and review
+
+### Accepted data access decision
+
+**Drizzle ORM** is the selected object-relational mapper for the TypeScript application. It lets the web application and worker share typed queries while retaining direct control over PostgreSQL locks and reporting queries. Both processes follow the same transaction rules.
+
+PostgreSQL enforces constraints and triggers. Engineers must keep the TypeScript mappings aligned with the reviewed SQL schema. The [LLD](LLD.md#database-access-with-drizzle-orm) describes how to verify that alignment. Neon remains a development hosting option. Production hosting requires separate approval.
+
+### Accepted authentication decision
+
+**Better Auth** is the selected authentication library for sign-in and session management in the Next.js application. The application remains responsible for deriving current project permissions and enforcing authorization on every protected operation. Eligible requester rules and the account recovery process remain subject to D-02.
 
 ### Architecture decisions proposed for approval
 
@@ -216,7 +226,7 @@ Use the [SRS quality requirements](SRS.md#5-quality-requirements) for thresholds
 
 ### Open decisions
 
-- **Access and handover** depend on D-01, D-02, D-06 and S-01. Confirm the intake route, identity provider, vacancy cover and evidence rules.
+- **Access and handover** depend on D-01, D-02, D-06 and S-01. Confirm the intake route, eligible requesters and account recovery policy, vacancy cover and evidence rules. Better Auth is selected for authentication and session management.
 - **Delivery and recovery** depend on D-03, D-04, D-05 and S-02. Confirm calendars, priority, sprint limits, communication and closure rules. Leave automatic closure off while undecided.
 - **Measurement and operations** depend on D-06, D-07, D-08, S-03 and S-04. Confirm optional features, observation windows and revision labels. Engineering and operations must validate hosting, backup coverage and proposed quality targets.
 
