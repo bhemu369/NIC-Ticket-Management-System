@@ -6,3 +6,5 @@ export { PasswordField } from "./PasswordField";
 export type { PasswordFieldProps } from "./PasswordField";
 export { SelectField } from "./SelectField";
 export type { SelectFieldProps, SelectOption } from "./SelectField";
+export { StatusBadge } from "./StatusBadge";
+export type { StatusBadgeProps, StatusTone } from "./StatusBadge";
