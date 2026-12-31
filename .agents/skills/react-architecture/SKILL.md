@@ -1,3 +1,13 @@
+---
+name: react-architecture
+description: >-
+  Reference guide for making clean, non-over-engineered decisions on React
+  hooks, component taxonomy, layer responsibilities, co-location vs
+  centralization, and project structure in a Next.js / React codebase. Use when
+  creating custom hooks, refactoring components, organizing feature folders, or
+  reviewing React architecture and coupling.
+---
+
 # React Hooks & Project Architecture — Professional Reference
 
 > A living cheatsheet for making clean, non-over-engineered decisions on hooks, components, and project structure in a Next.js / React codebase.

@@ -8,7 +8,7 @@ Project-based ticket management for a single NIC division. The product connects 
 | --- | --- |
 | Next.js, TypeScript and Tailwind CSS | Configured |
 | Sign-in and requester screens | Prototype with mock data |
-| Neon PostgreSQL 18 and Drizzle ORM | Development domain schema deployed |
+| Neon PostgreSQL 18 and Drizzle ORM | Development baseline deployed. Migration 0001 prepared for verification. |
 | Evidence object storage | Private bucket and server-side client configured |
 | Better Auth, ticket persistence and staff workflows | Planned |
 | Redux Toolkit, Axios and background worker | Planned |
@@ -76,6 +76,7 @@ The repository has three main working directories. The following tree shows the 
 ├── database/
 │   ├── migrations/
 │   │   ├── 0000_ptm_baseline.sql
+│   │   ├── 0001_workflow_contracts.sql
 │   │   └── meta/
 │   │       └── _journal.json
 │   ├── tests/
@@ -90,6 +91,9 @@ The repository has three main working directories. The following tree shows the 
 │   ├── HLD.md
 │   ├── LLD.md
 │   ├── ERD.md
+│   ├── API.md
+│   ├── openapi.json
+│   ├── ROADMAP.md
 │   └── schema.sql
 ├── .env.example
 ├── .gitignore
@@ -112,7 +116,7 @@ The repository has three main working directories. The following tree shows the 
 | `src/types/` | TypeScript types shared across application areas |
 | `src/styles/` | Global styles and design tokens |
 | `database/` | Versioned migrations, grants, maintenance commands and database tests |
-| `docs/` | Product requirements, engineering design and database reference |
+| `docs/` | Product requirements, engineering design, interface contracts, database reference and delivery planning |
 
 ## Development conventions
 
@@ -166,7 +170,7 @@ Keep the active variables and their order in `.env.example` and `.env.local` ali
 | `pnpm check` | Generate route types, run TypeScript checks, lint and offline database tests |
 | `pnpm typecheck` | Generate route types and check TypeScript |
 | `pnpm lint` | Run ESLint |
-| `pnpm test:db` | Verify database targets, query mappings and baseline SQL offline |
+| `pnpm test:db` | Verify database targets, query mappings and migration parity offline |
 | `pnpm smoke:neon` | Check development database and bucket access |
 | `pnpm smoke:neon --write-storage` | Upload, read and delete a synthetic development object |
 | `pnpm db:migrate` | Verify migration history, apply pending SQL and grant runtime access |
@@ -178,7 +182,7 @@ Run `pnpm check` before submitting changes. Use the live Neon commands when work
 
 Keep applied migrations immutable. Add new SQL in [database/migrations/](database/migrations/) and update the [Drizzle query mappings](src/lib/db/schema.ts) in the same change.
 
-The reviewed SQL owns physical constraints, triggers and indexes. The TypeScript mappings are used for typed queries, so avoid schema push against those mappings. The standalone [schema reference](docs/schema.sql) represents the reviewed baseline.
+The reviewed SQL owns physical constraints, triggers and indexes. The TypeScript mappings are used for typed queries, so avoid schema push against those mappings. The [standalone schema](docs/schema.sql) installs the domain through [0001](database/migrations/0001_workflow_contracts.sql) on an empty database. For an existing development database use `pnpm db:migrate` to apply pending migrations before running the updated application or fixture.
 
 Run `pnpm db:check` only on an empty, migrated development database with application processes stopped. The fixture rolls back synthetic records, although identity sequences may advance.
 
@@ -193,9 +197,11 @@ The reserved production branch requires hosting and data-location approval, sepa
 | [HLD](docs/HLD.md) | **How the system fits together:** architecture, boundaries and technology decisions |
 | [LLD](docs/LLD.md) | **How to implement:** coding rules for non-trivial operations such as safe retries, concurrent writes and recovery |
 | [ERD](docs/ERD.md) | **Where data lives:** relationships, table dictionary, integrity and schema reference |
-| [Database schema](docs/schema.sql) | Reviewed standalone SQL baseline |
+| [Database schema](docs/schema.sql) | Standalone SQL through migration 0001 |
+| [API Specification](docs/API.md) | **How clients communicate:** interface conventions, role-scoped endpoints, request/response and error contracts; [OpenAPI contract](docs/openapi.json) |
+| [Product Roadmap & Backlog](docs/ROADMAP.md) | **When / what next:** milestone outcomes, prioritized delivery work, dependencies, iteration planning and pilot readiness |
 
-Start with the PRD to understand the product, then use the SRS for the behavior being built. Read the HLD for architecture; consult the LLD and ERD when implementing a specific workflow. API Specification and Roadmap/Backlog will be prepared separately when needed.
+Start with the PRD to understand the product, then use the SRS for the behavior being built. Read the HLD for architecture; consult the LLD and ERD when implementing a specific workflow. Use the API Specification and its OpenAPI contract when integrating routes and clients. Use the Product Roadmap & Backlog to select development work and track milestone and pilot readiness.
 
 Keep this README aligned with the repository whenever structure, commands or configuration change. Maintain one authoritative home for each decision; link to it rather than duplicating rules.
 

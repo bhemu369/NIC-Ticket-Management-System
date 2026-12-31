@@ -1,8 +1,8 @@
 # Project-Based Ticket Management System
 
-**Low-Level Design (LLD)** · NIC-PTM-LLD v0.6 · 31 December 2026 · Draft for engineering review
+**Low-Level Design (LLD)** · NIC-PTM-LLD v0.7 · 31 December 2026 · Draft for engineering review
 
-**Inputs:** [SRS](SRS.md), [HLD](HLD.md), [ERD](ERD.md) · **Change:** Expanded implementation explanations, algorithms and examples; design decisions retained.
+**Inputs:** [SRS](SRS.md), [HLD](HLD.md), [ERD](ERD.md) · **Change:** Clarified pending decisions, reactivation, estimates and later availability.
 
 **Why this document exists:** The HLD identifies the components and the SRS specifies expected behavior. The LLD explains how engineers implement the parts where ordinary CRUD is not enough. For example, if a ticket is saved but the internet connection drops before the receipt arrives, how does a retry return that same ticket without creating a duplicate? Section 2 answers that question.
 
@@ -43,7 +43,7 @@ A *command* is a requested business change, such as submitting a report or start
 | `expectedRevision` | The revision the caller saw before deciding. Required for decisions based on displayed mutable state. A new creation need not have a previous revision. |
 | Server-established actor and scope | Current authenticated actor, permitted project or division scope and operation; never trust a caller's claimed privileges. |
 
-The command returns a domain result, not an HTTP status code. The API specification will define external representations.
+The command returns a domain result, not an HTTP status code. The [API specification](API.md) defines external representations.
 
 | Result | Meaning |
 | --- | --- |
@@ -120,6 +120,8 @@ sequenceDiagram
 
 - **Authorization:** Verify the session, project status appropriate to the action, current role, resource relationship and audience. Scope reads before filtering, counting or paging. Staff use the personal view for their own submissions.
 - **PM transfer / archival:** Lock the project; verify HoD authority and successor eligibility. Change ownership, permissions and pending decisions together without changing authorship. Pause new work and alert the HoD during a vacancy. Reassign orphaned work to the PM, recheck queued recipients, and reject archival if unresolved work lacks an accountable handover. Late replies stay attached to the original case.
+- **Membership:** Use the project lock and project revision for PM changes. Only the invited account may accept. Match its membership revision and recheck eligibility, active project and pending state. The database advances the membership revision on each transition. Advance the project revision and audit each membership change. Existing active members keep access during migration.
+- **Private tickets:** Restrict staff ticket details and conversation to the managing PM. Members use shared work and authorized internal evidence.
 
 ### 3.2 Report submission
 
@@ -140,6 +142,14 @@ Use the shared server-side S3 adapter with path-style addressing and branch-scop
 | Attach / retrieve | Recheck permission, audience and clean validation state. A failed optional file can be supplied later. |
 
 Use separate operations for staff notes and requester replies. Display the audience before posting. Expand approved shared updates into separate private posts; check each mention or watcher against current access. Do not convert an existing internal note into a requester message by changing its audience.
+
+### 3.4 Pending decisions and reversible links
+
+Use the originating audit event and an open obligation to identify a pending decision. Scope references to the project, subject and action. Store private request reasons, questions and review summaries in authorized posts. Keep their IDs and the relevant evidence, proposed assignee or approval references in the event. Use the question post ID for clarification and the event ID for other decision references. Return only the fields permitted by [API §4.1](API.md#41-decisions-across-users-and-sessions).
+
+Under the project lock, verify the current revision and pending event. Resolve the obligation and advance the subject revision in the decision transaction. Match review acceptance to the submitted evidence and result. Invalidate superseded requests and unused exceptions after reassignment, loss of P1 eligibility or cancellation. Consume an approved exception once on start.
+
+For dependencies, watchers and publication followers, set `removed_at` when removed. Exclude removed rows from traversal, notifications and current lists. Recheck authorization, eligibility and dependency cycles before clearing the timestamp on the same unique row. Audit every actual change.
 
 ## 4. Triage and service clocks
 
@@ -185,6 +195,7 @@ Keep previous misses after deadline changes. Compare qualifying protection event
 ### 5.1 Dependencies and sprint accounting
 
 - **Dependencies:** Before adding A → B (A needs B), reject self-links and traverse B's prerequisites with a visited set. Reject if A is reachable. Repeat within the write transaction. For example, if A already depends on B and B depends on C, adding C → A would create a cycle and must be rejected.
+- **Estimates:** Check active scope under the project lock. Outside active scope allow paired value/unit edits on work. In active scope use the PM sprint command, check both revisions and unit compatibility, update the work estimate, append a scope change and increment both revisions atomically. Keep a missing estimate distinct from zero.
 - **Sprint baseline:** Validate goal, dates, capacity, owner, outcome and active membership. Snapshot selected items and estimates at start; additions retain first-admission estimates. Re-entry cannot multiply points. Preserve unknown estimates, original classifications and first start through escalation, carry-over and rework. Close with recorded result and improvement; keep historical scope.
 
 ### 5.2 Concurrent work starts
@@ -238,6 +249,8 @@ Validate PM approval, review evidence, applicable release reference, agreed audi
 | Same confirmation retried | 3 of 8 | Awaiting delivery | No duplicate invitation |
 | Remaining five receive access | 8 of 8 | Delivered once | Up to 5 additional invitations |
 
+**After delivery.** For a new requester outside the original audience, require a current eligible case whose ticket links to this work. Check PM authority, proof of access, work revision and a confirmation time between delivery and now. Insert a separate audience row with `late_evidence_ref`, audit the confirmation, advance the work revision and queue the private follow-up. Reuse prior confirmations for existing recipients. Count only rows with null `late_evidence_ref` for original coverage. Preserve the delivery timestamp, sprint results and first-offer clock.
+
 Sending or receiving replies later does not increase delivery credit. The actual remedy offer still requires the private communication step below.
 
 ### 6.2 Private remedy offers and outcomes
@@ -263,7 +276,7 @@ Keep repeat-review references to delivered remedies for the same confirmed cause
 
 [Communication requirements](SRS.md#34-communication) · [HLD failure handling](HLD.md#failure-handling)
 
-The planned worker will process tasks recorded in the database outbox. These jobs persist across restarts and contain references, not private payloads. Action queues read current obligations independently of alerts. This component will be introduced only when background processing is implemented.
+The planned worker will process tasks recorded in the database outbox. These jobs persist across restarts and contain references, not private payloads. Action queues read current obligations independently of alerts. PB-08 introduces worker claims and evidence validation. PB-12 adds notice processing.
 
 A lease is a time-limited claim on a job. It allows one worker to process the job without permanently losing it if that process stops unexpectedly.
 

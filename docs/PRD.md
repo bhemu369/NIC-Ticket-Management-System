@@ -2,9 +2,9 @@
 
 **Product Requirements Document (PRD)**
 
-NIC-PTM-PRD v0.4 · 31 December 2026 · Draft for stakeholder review
+NIC-PTM-PRD v0.5 · 31 December 2026 · Draft for stakeholder review
 
-**Decision requested:** Approve the one-project pilot scope and success measures. Proposed sponsor: Head of Division (HoD); brief maintained by the project manager (PM). Named owners, pilot project and launch date remain open. This revision improves clarity and examples without changing scope.
+**Decision requested:** Approve the one-project pilot scope and success measures. Proposed sponsor: Head of Division (HoD); brief maintained by the project manager (PM). Named owners, pilot project and launch date remain open. This revision clarifies membership and delivery outcomes.
 
 [Problem](#1-problem-and-opportunity) · [Users](#2-users) · [Goals](#3-goals-and-success-measures) · [Scope](#4-pilot-scope) · [Journey](#5-user-journey) · [Features](#6-product-requirements) · [Decisions](#7-risks-and-open-decisions) · [Acceptance](#8-pilot-acceptance)
 
@@ -102,7 +102,7 @@ Each capability is **Must** unless marked **Should** or **Future**. Detailed sof
 ### Projects and access
 
 - **PR-01** The HoD can create, edit and archive projects without losing outstanding work.
-- **PR-02** Changes in management and team membership preserve ownership and history.
+- **PR-02** Invited members can accept project access. Changes in management and team membership preserve ownership and history.
 - **PR-03** Users can sign in, recover access and sign out with project-specific privileges.
 - **PR-04** Requesters see only their own reports. Staff see authorized information.
 
@@ -141,7 +141,7 @@ The sprint review should help the PM answer: What did we deliver? What was added
 
 ### Recovery and learning
 
-- **PR-25** The team can distinguish an accepted change from a remedy users can access.
+- **PR-25** The team can distinguish an accepted change from a remedy users can access. Helping someone identified after delivery preserves the original delivery credit.
 - **PR-26** Each affected person can confirm success or continued failure. Unanswered cases stay visible.
 - **PR-27** Reopening and later responses preserve previous attempts and delivery history.
 - **PR-28** Teams can find previous remedies, confirmed causes and prevention decisions.
@@ -180,7 +180,7 @@ Review duplicate intake, incorrect grouping, hidden unmet demand and recurring i
 
 Demonstrate these outcomes with the four roles before live use.
 
-- **AC-01** A PM change preserves responsibility and removes obsolete access.
+- **AC-01** An invitation grants access only after acceptance. A PM change preserves responsibility and removes obsolete access.
 - **AC-02** A mobile user can submit English-language feedback after an interruption.
 - **AC-03** Several reports can share a fix while conversations stay private.
 - **AC-04** A critical incident can interrupt work without erasing the sprint plan.

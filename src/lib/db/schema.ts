@@ -1,4 +1,4 @@
-// Query mappings introspected from the PostgreSQL 18 baseline in development.
+// Query mappings for the PostgreSQL 18 domain schema through migration 0001.
 // SQL migrations own physical constraints, indexes, foreign keys and triggers.
 // Never use Drizzle push/generate against this query-only projection.
 import { sql } from "drizzle-orm";
@@ -190,6 +190,7 @@ export const projectMember = ptm.table("project_member", {
 	account_id: bigint("account_id", { mode: "bigint" }).notNull(),
 	state: text("state").notNull(),
 	changed_at: timestamp("changed_at", { withTimezone: true, mode: "string" }).default(sql`now()`).notNull(),
+	revision: bigint("revision", { mode: "bigint" }).default(sql`1`).notNull(),
 }, (t) => [primaryKey({ columns: [t.project_id, t.account_id] })]);
 
 export const publication = ptm.table("publication", {
@@ -207,6 +208,7 @@ export const publicationFollower = ptm.table("publication_follower", {
 	project_id: bigint("project_id", { mode: "bigint" }).notNull(),
 	publication_id: bigint("publication_id", { mode: "bigint" }).notNull(),
 	account_id: bigint("account_id", { mode: "bigint" }).notNull(),
+	removed_at: timestamp("removed_at", { withTimezone: true, mode: "string" }),
 }, (t) => [primaryKey({ columns: [t.project_id, t.publication_id, t.account_id] })]);
 
 export const recoveryCase = ptm.table("recovery_case", {
@@ -238,6 +240,7 @@ export const releaseAudience = ptm.table("release_audience", {
 	work_id: bigint("work_id", { mode: "bigint" }).notNull(),
 	requester_id: bigint("requester_id", { mode: "bigint" }).notNull(),
 	available_at: timestamp("available_at", { withTimezone: true, mode: "string" }),
+	late_evidence_ref: text("late_evidence_ref"),
 }, (t) => [primaryKey({ columns: [t.project_id, t.work_id, t.requester_id] })]);
 
 export const remedyNote = ptm.table("remedy_note", {
@@ -355,6 +358,7 @@ export const subscription = ptm.table("subscription", {
 	account_id: bigint("account_id", { mode: "bigint" }).notNull(),
 	ticket_id: bigint("ticket_id", { mode: "bigint" }),
 	work_id: bigint("work_id", { mode: "bigint" }),
+	removed_at: timestamp("removed_at", { withTimezone: true, mode: "string" }),
 }, (t) => [primaryKey({ columns: [t.project_id, t.id] })]);
 
 export const ticket = ptm.table("ticket", {
@@ -430,6 +434,7 @@ export const workRelation = ptm.table("work_relation", {
 	work_id: bigint("work_id", { mode: "bigint" }).notNull(),
 	other_id: bigint("other_id", { mode: "bigint" }).notNull(),
 	kind: text("kind").notNull(),
+	removed_at: timestamp("removed_at", { withTimezone: true, mode: "string" }),
 }, (t) => [primaryKey({ columns: [t.project_id, t.work_id, t.other_id, t.kind] })]);
 
 export const workRelease = ptm.table("work_release", {

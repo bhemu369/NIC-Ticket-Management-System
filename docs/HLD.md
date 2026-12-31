@@ -1,8 +1,8 @@
 # Project-Based Ticket Management System
 
-**High-Level Design (HLD)** · NIC-PTM-HLD v0.6 · 31 December 2026 · Draft for engineering review
+**High-Level Design (HLD)** · NIC-PTM-HLD v0.7 · 31 December 2026 · Draft for engineering review
 
-**Inputs:** [PRD](PRD.md), [SRS](SRS.md) · **Change:** Readability and architecture walkthroughs; existing design retained.
+**Inputs:** [PRD](PRD.md), [SRS](SRS.md) · **Change:** Clarified access, release coverage and worker responsibilities.
 
 [Architecture](#1-architecture-overview) · [Deployment](#3-containers-and-deployment) · [Modules](#4-module-ownership) · [Protection](#6-access-and-data-protection) · [Operations](#7-reliability-and-operations) · [Decisions](#8-decisions-and-review)
 
@@ -26,7 +26,7 @@ Why this architecture?
 | Area | Current state |
 | --- | --- |
 | Next.js UI | Prototype screens with mock data |
-| Database | 37-table domain baseline deployed on Neon development; Drizzle query mappings and server-side database adapters available |
+| Database | 37-table baseline deployed on Neon development. Migration 0001 and updated query mappings are included in the repository. |
 | Evidence storage | Private development bucket and server-side storage adapter configured |
 | Authentication, live ticket and staff workflows | Planned |
 | Redux Toolkit and Axios integration | Planned |
@@ -129,7 +129,7 @@ An **obligation** is the PM's actual outstanding action, visible in the project 
 | Interrupted writes | Commit business change, history, obligation, pending job and receipt atomically. Reconcile uncertain results using the original attempt. |
 | Grouped reports | Keep private ticket conversations independent of shared incidents and work. Reconcile cases when links change. |
 | Competing work starts | Serialize changes within a project so concurrent starts respect its WIP limit and sprint history. |
-| Staged release | Treat delivered work, availability to each person and recovery confirmation as separate records. |
+| Staged release | Track the original delivery audience separately from later access confirmations and individual recovery outcomes. |
 | Historical metrics | Build authorized summaries from dated records and policy versions. Maintain prior published results and labelled corrections. |
 | Missed alerts | Keep obligations queryable directly. Deliver notices asynchronously through a database outbox; an alert cannot complete an obligation. |
 
@@ -141,7 +141,7 @@ Authentication establishes who the user is. Authorization establishes what that 
 
 - Establish identity with application-managed Better Auth. Check current project membership, role, resource relationship and audience on each protected operation. Restrict reads before filtering or aggregation. Do not expose private record existence or use shared caches for protected responses.
 - Use dedicated database identities: pooled TLS runtime access for the web and planned worker; direct owner access only for migrations. No browser database or bucket access with service credentials.
-- Keep requester conversations separate from staff notes. HoD aggregate oversight does not grant access to private evidence. Optional exports and guidance require access checks and approved audience.
+- Invitations grant team access only after acceptance. Only the PM handles private tickets on the staff side. Keep requester conversations separate from staff notes. HoD aggregate oversight does not grant access to private evidence. Optional exports and guidance require access checks and approved audience.
 - Quarantine files until validated. Store generated immutable object keys and metadata in PostgreSQL; file bytes remain private. Restrict each download to authorized, validated objects. Keep text intake available if evidence fails.
 - Use encrypted transport and storage, secret management, protected history and approved retention/holds. Exclude secrets and private content from logs and alerts.
 

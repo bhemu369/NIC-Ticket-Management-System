@@ -1,8 +1,8 @@
 # Project-Based Ticket Management System
 
-**Entity–Relationship Diagram & Database Schema** · NIC-PTM-ERD v0.4 · 31 December 2026 · Draft for engineering review
+**Entity–Relationship Diagram & Database Schema** · NIC-PTM-ERD v0.5 · 31 December 2026 · Draft for engineering review
 
-**Inputs:** [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md) · **Change:** Clearer relationships and model explanations; SQL baseline unchanged.
+**Inputs:** [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md) · **Change:** Migration 0001 adds membership revisions, reversible links and later availability.
 
 [Model](#1-model-at-a-glance) · [Relationships](#2-relationships-and-data-dictionary) · [Integrity](#3-integrity-and-ownership) · [Operations](#4-indexes-security-and-retention) · [Verification](#5-verification-and-handoff)
 
@@ -21,7 +21,7 @@ Each NIC project owns its records. The model separates the submitted ticket, sha
 
 This is why the database cannot use a single ticket status to represent every outcome.
 
-**Schema authority:** [schema.sql](schema.sql) is the reviewed PostgreSQL 18 baseline for columns, types, constraints, indexes, triggers and views. The diagrams and dictionary explain the model without repeating SQL. See the [SRS](SRS.md) for behavior and [LLD](LLD.md) for execution.
+**Schema authority:** [schema.sql](schema.sql) contains the PostgreSQL 18 installation through [migration 0001](../database/migrations/0001_workflow_contracts.sql) for columns, types, constraints, indexes, triggers and views. The diagrams and dictionary explain the model without repeating SQL. See the [SRS](SRS.md) for behavior and [LLD](LLD.md) for execution.
 
 ### Reading the model
 
@@ -58,7 +58,7 @@ erDiagram
 | `account` | `id` | Approved identity by issuer and subject. No password or sign-in token. |
 | `division` | `id` | The single permitted row has ID 1 and names the Head of Division (HoD). |
 | `project` | `id` | Unique code, named zone, status, current project manager (PM) and write revision. |
-| `project_member` | `P + account_id` | Current invitation or team membership. Rejoining updates the same row. |
+| `project_member` | `P + account_id` | Invitation or membership. Each transition increments the revision. Re-invitation reuses the row. |
 | `policy_version` | `P + version` | Effective calendar, zone and reviewed settings. Earlier versions remain readable. |
 | `command_receipt` | `id` | Replay result for an actor, scope, operation and attempt. Division actions have a null project. |
 
@@ -169,12 +169,12 @@ erDiagram
 | Table or view | Key | Meaning and design choice |
 | --- | --- | --- |
 | `work_release` | `P + work_id` | One accepted result with approver, evidence and audience basis. Delivery time belongs to the delivered work item. |
-| `release_audience` | `P + work_id + requester_id` | One intended participant. A null `available_at` means access is pending. |
+| `release_audience` | `P + work_id + requester_id` | Original participant or later confirmed recipient. Only original rows can await access. |
 | `remedy_offer` | `P + id` | One private offer per case and remedy version. A direct answer can omit `work_id`. |
 | `recovery_event` | `P + id` | Dated success, failure, accepted reopening or unverified closure. Prior events remain intact. |
 | `first_offer` | One row per `P + case_id` | Read-only view of the earliest published instructions, with the offer ID as the tie-breaker. |
 
-A deferred delivery constraint checks the recorded audience. Application logic validates its completeness, including non-enumerated releases. The `first_offer` view supplies the proposed observation-clock origin; historical results use recovery events rather than mutable ticket state.
+A null `late_evidence_ref` identifies the original audience. A later confirmation needs proof, delivered work, an eligible linked case and an availability time from delivery through the present. Both kinds of row can support a private offer. A deferred delivery constraint checks only the original audience. Application logic validates its completeness, including non-enumerated releases. The `first_offer` view supplies the proposed observation-clock origin; historical results use recovery events rather than mutable ticket state.
 
 ### 2.7 Learning and approved guidance
 
@@ -219,6 +219,8 @@ erDiagram
 
 ## 3. Integrity and ownership
 
+`work_relation`, `subscription` and `publication_follower` use a nullable `removed_at`. Active rows have a null timestamp. Existing unique keys support reactivation. Append the history to `audit_event` in the same transaction. Pending decision references use events, posts and obligations as described in [LLD §3.4](LLD.md#34-pending-decisions-and-reversible-links).
+
 | Invariant | Database enforcement | Application responsibility |
 | --- | --- | --- |
 | Scope and access | Composite foreign keys include the project. New tickets require an active project and active PM. | Check the session, project, role, relationship and audience on every protected action. |
@@ -241,7 +243,7 @@ Use typed columns for references, states and times; validate versioned policy, a
 
 ### Reproduce the database checks
 
-The [versioned migration](../database/migrations/0000_ptm_baseline.sql) is immutable; [Drizzle mappings](../src/lib/db/schema.ts) must stay aligned. See [README database maintenance](../README.md#database-maintenance) for development checks. For independent verification, run from the repository root using a new, empty, disposable PostgreSQL 18 database with app/worker stopped. Schema installation commits; checks roll back fixture rows, but identity sequences may advance.
+Keep the [original migration](../database/migrations/0000_ptm_baseline.sql) immutable. Apply pending migrations in journal order and align [Drizzle mappings](../src/lib/db/schema.ts). See [README database maintenance](../README.md#database-maintenance) for development checks. For independent verification, run from the repository root using a new, empty, disposable PostgreSQL 18 database with app/worker stopped. Schema installation commits; checks roll back fixture rows, but identity sequences may advance.
 
 ```sh
 : "${TEST_DATABASE_URL:?Set a disposable test database URL first}"
@@ -249,7 +251,7 @@ psql -X -v ON_ERROR_STOP=1 --dbname="$TEST_DATABASE_URL" --file=docs/schema.sql
 psql -X -v ON_ERROR_STOP=1 --dbname="$TEST_DATABASE_URL" --file=database/tests/schema-checks.sql
 ```
 
-**Validation record.** An isolated PostgreSQL 17.5 engine running through PGlite loaded 37 tables and one view. The fixture exercised all 37 tables, completed 52 valid statements and rejected 37 invalid writes. It also checked regrouping, staged release, first-offer preservation and the six-at-cut-off versus seven-live example. On 31 December 2026, the identical baseline and rollback fixture passed on Neon PostgreSQL 18.7 development: 37 tables, one view and all 37 expected invalid writes rejected. The migration hash was recorded in the Drizzle journal; both runtime roles could read tickets and neither could create tables, delete tickets, update audit history or read the migration journal. Only the worker can update outbox jobs. No synthetic ticket or account rows remained. Production was not migrated.
+**Validation record.** The original 0000 fixture previously passed on Neon development (PostgreSQL 18.7). The updated journal and standalone installation each passed the expanded rollback fixture on isolated PGlite (PostgreSQL 17.5). The fixture exercises all 37 tables and checks 41 expected rejections, membership revisions, relationship reactivation and late access after delivery. A separate upgrade test retained existing fixture data across ten inspected tables and views and verified the new writes under the web role. Neon validation of 0001 remains pending.
 
 **Remaining checks.** Validate repository-level permission and concurrency scenarios, restore procedures and query performance on the target deployment. The [SRS verification scenarios](SRS.md#6-verification) remain the system acceptance baseline. The schema checks cover the storage layer only.
 

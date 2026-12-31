@@ -29,7 +29,7 @@ test("runtime requires TLS, a pooled branch and the intended role", () => {
   assert.throws(() => runtimeDatabaseConfig({...sample, DB_POOL_MAX: "100"}, "app_user"), /DB_POOL_MAX/);
 });
 
-test("every baseline table has a typed Drizzle mapping and primary key", () => {
+test("every domain table has a typed Drizzle mapping and primary key", () => {
   const baseline = readFileSync(new URL("../../docs/schema.sql", import.meta.url), "utf8");
   const names = [...baseline.matchAll(/^CREATE TABLE (\w+) \(/gm)].map(m => m[1]).sort();
   const tables = Object.values(schema).filter(v => is(v, Table));
@@ -43,13 +43,27 @@ test("every baseline table has a typed Drizzle mapping and primary key", () => {
   }
 });
 
-test("migration journal contains the reviewed baseline without nested transaction control", () => {
-  assert.ok(migrations.length >= 1);
+test("workflow columns are available in the Drizzle query mappings", () => {
+  const fields = [
+    [schema.projectMember, "revision", true],
+    [schema.workRelation, "removed_at", false],
+    [schema.subscription, "removed_at", false],
+    [schema.publicationFollower, "removed_at", false],
+    [schema.releaseAudience, "late_evidence_ref", false],
+  ];
+  for (const [table, name, required] of fields) {
+    const column = getTableConfig(table).columns.find(c => c.name === name);
+    assert.equal(column?.notNull, required, getTableName(table) + "." + name);
+  }
+});
+
+test("journal migrations match the standalone schema without nested transaction control", () => {
+  assert.ok(migrations.length >= 2);
   assert.match(migrations[0].hash, /^[a-f0-9]{64}$/);
-  const sql = migrations[0].sql.join("\n");
+  const sql = migrations.flatMap(migration => migration.sql).join("\n");
   const standalone = readFileSync(new URL("../../docs/schema.sql", import.meta.url), "utf8");
   const ddl = (text) => text.slice(text.indexOf("CREATE SCHEMA ptm;")).replace(/\nCOMMIT;\s*$/, "").replace(/\n{2,}/g, "\n").trim();
-  assert.equal(ddl(sql), ddl(standalone), "Standalone SQL and the baseline migration have diverged");
+  assert.equal(ddl(sql), ddl(standalone), "Standalone SQL and the migrations have diverged");
   assert.match(sql, /CREATE SCHEMA ptm;/);
   assert.equal([...sql.matchAll(/^CREATE TABLE /gm)].length, 37);
   assert.doesNotMatch(sql, /^COMMIT;/m);

@@ -1,5 +1,5 @@
--- NIC-PTM database checks v0.1 | PostgreSQL 18
--- Use an empty isolated development or disposable database after the baseline migration. No production data.
+-- NIC-PTM database checks through 0001 | PostgreSQL 18
+-- Use an empty isolated development or disposable database after all migrations. No production data.
 -- Fixture rows roll back. PostgreSQL identity sequences can still advance.
 -- SQLSTATE 23503 = foreign key, 23505 = uniqueness, 23514 = invariant.
 BEGIN;
@@ -34,10 +34,22 @@ BEGIN
     EXCEPTION WHEN SQLSTATE '23514' THEN rejected := rejected + 1;
     END;
     INSERT INTO project_member(project_id,account_id,state)
-        VALUES (1,4,'active');
+        VALUES (1,4,'invited');
+    UPDATE project_member SET state='active' WHERE project_id=1 AND account_id=4 AND revision=1;
+    UPDATE project_member SET state='removed' WHERE project_id=1 AND account_id=4;
+    BEGIN
+        UPDATE project_member SET state='active' WHERE project_id=1 AND account_id=4;
+        RAISE EXCEPTION 'Removal must invalidate the invitation';
+    EXCEPTION WHEN SQLSTATE '23514' THEN rejected := rejected + 1;
+    END;
+    UPDATE project_member SET state='invited' WHERE project_id=1 AND account_id=4;
+    UPDATE project_member SET state='active' WHERE project_id=1 AND account_id=4 AND revision=1;
+    IF FOUND THEN RAISE EXCEPTION 'Stale invitation accepted'; END IF;
+    UPDATE project_member SET state='active' WHERE project_id=1 AND account_id=4 AND revision=4;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Fresh invitation rejected'; END IF;
     BEGIN
         INSERT INTO project_member(project_id,account_id,state)
-            VALUES (1,4,'active');
+            VALUES (1,4,'invited');
         RAISE EXCEPTION 'Check 6 accepted an invalid write';
     EXCEPTION WHEN SQLSTATE '23505' THEN rejected := rejected + 1;
     END;
@@ -293,6 +305,35 @@ BEGIN
         RAISE EXCEPTION 'Unexpected first offer, boundary count or live count';
     END IF;
 
+    -- A ninth person can receive the delivered fix with separate proof of access.
+    BEGIN
+        INSERT INTO release_audience VALUES (1,1,13,'2025-01-06','no-linked-ticket');
+        RAISE EXCEPTION 'Unexpected unlinked late access';
+    EXCEPTION WHEN SQLSTATE '23514' THEN rejected := rejected + 1;
+    END;
+    INSERT INTO ticket_work VALUES (1,14,1);
+    BEGIN
+        INSERT INTO release_audience VALUES (1,1,14,'2025-01-04','too-early');
+        RAISE EXCEPTION 'Late access predates delivery';
+    EXCEPTION WHEN SQLSTATE '23514' THEN rejected := rejected + 1;
+    END;
+    INSERT INTO release_audience VALUES (1,1,14,'2025-01-06','proof-14');
+    BEGIN
+        UPDATE release_audience SET late_evidence_ref=null WHERE requester_id=14;
+        RAISE EXCEPTION 'Late access became original coverage';
+    EXCEPTION WHEN SQLSTATE '23514' THEN rejected := rejected + 1;
+    END;
+    UPDATE work_item SET revision=revision+1 WHERE project_id=1 AND id=1;
+    INSERT INTO post(project_id,id,ticket_id,author_id,audience,body,published_at)
+        VALUES (1,22,14,2,'requester','Retry the fix','2025-01-07');
+    INSERT INTO remedy_offer(project_id,id,link_id,ticket_id,requester_id,case_id,work_id,remedy_version,post_id,policy_version)
+        VALUES (1,43,15,14,14,14,1,'v1',22,1);
+    IF (SELECT count(*) FROM release_audience WHERE late_evidence_ref IS NULL) <> 8
+       OR (SELECT count(*) FROM work_item WHERE stage='delivered' AND ended_at='2025-01-05') <> 1
+       OR (SELECT first_offered_at FROM first_offer WHERE case_id=14) <> '2025-01-05' THEN
+        RAISE EXCEPTION 'Late confirmation changed the delivery or recovery baseline';
+    END IF;
+
     -- Knowledge and recurrence
     INSERT INTO remedy_note(project_id,id,work_id,symptom,remedy,cause_ref)
         VALUES (1,1,1,'blocked','retry','x');
@@ -302,6 +343,23 @@ BEGIN
     INSERT INTO publication(project_id,id,note_id,reviewed_text,approved_by,published_at)
         VALUES (1,1,1,'Notice',2,'2025-01-07');
     INSERT INTO publication_follower VALUES(1,1,5);
+
+    UPDATE work_relation SET removed_at=now();
+    UPDATE subscription SET removed_at=now();
+    UPDATE publication_follower SET removed_at=now();
+    IF EXISTS (SELECT FROM work_relation WHERE removed_at IS NULL)
+       OR EXISTS (SELECT FROM subscription WHERE removed_at IS NULL)
+       OR EXISTS (SELECT FROM publication_follower WHERE removed_at IS NULL) THEN
+        RAISE EXCEPTION 'Removed links remain active';
+    END IF;
+    UPDATE work_relation SET removed_at=NULL;
+    UPDATE subscription SET removed_at=NULL;
+    UPDATE publication_follower SET removed_at=NULL;
+    IF (SELECT count(*) FROM work_relation WHERE removed_at IS NULL) <> 1
+       OR (SELECT count(*) FROM subscription WHERE removed_at IS NULL) <> 1
+       OR (SELECT count(*) FROM publication_follower WHERE removed_at IS NULL) <> 1 THEN
+        RAISE EXCEPTION 'Reactivation must reuse each relationship';
+    END IF;
 
     -- Audit, worker leases, notifications and report revisions
     INSERT INTO audit_event(id,project_id,actor_id,subject_kind,subject_ref,action,changes) VALUES(1,1,2,'release','1','approve','{}');
@@ -343,8 +401,8 @@ BEGIN
         EXECUTE format('SELECT EXISTS (SELECT FROM ptm.%I)',rel) INTO has_rows;
         IF NOT has_rows THEN RAISE EXCEPTION 'Fixture missed %',rel; END IF;
     END LOOP;
-    IF rejected <> 37 THEN RAISE EXCEPTION 'Unexpected rejection count %', rejected; END IF;
-    RAISE NOTICE 'PASS. 52 valid statements, 37 expected rejections and all aggregate checks passed.';
+    IF rejected <> 41 THEN RAISE EXCEPTION 'Unexpected rejection count %', rejected; END IF;
+    RAISE NOTICE 'PASS. 41 expected rejections and all aggregate checks passed.';
 END
 $test$;
 ROLLBACK;

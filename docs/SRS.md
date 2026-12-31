@@ -2,9 +2,9 @@
 
 **Software Requirements Specification (SRS)**
 
-NIC-PTM-SRS v0.4 · 31 December 2026 · Draft for engineering and stakeholder review
+NIC-PTM-SRS v0.5 · 31 December 2026 · Draft for engineering and stakeholder review
 
-**Input:** [PRD](PRD.md) · **Purpose:** Specify testable software behavior, permissions, calculations and quality requirements. This revision improves readability and worked examples; requirement IDs and scope are retained. Architecture and implementation decisions belong in the HLD and LLD.
+**Input:** [PRD](PRD.md) · **Purpose:** Specify testable software behavior, permissions, calculations and quality requirements. This revision clarifies workflow decisions and retains requirement IDs. Architecture and implementation decisions belong in the HLD and LLD.
 
 [Context](#1-scope-and-context) · [Interfaces](#2-interfaces-and-permissions) · [Functions](#3-functional-requirements) · [Data](#4-logical-data-and-reporting) · [Quality](#5-quality-requirements) · [Verification](#6-verification) · [References](#7-supporting-information)
 
@@ -54,7 +54,7 @@ Support mobile and desktop browsers for the portal and staff workspace. Account 
 | Team member | Project backlog, estimates, assigned work, blockers and authorized collaboration | No priority confirmation, release approval or independent access to private evidence. |
 | Requester/User | Own reports, evidence, replies, follow-up and ratings | No staff workspace, internal notes or other users' tickets. |
 
-Use the requester view for personal reports, including those submitted by staff. Under the proposed sharing rule, the PM handles requester evidence until the approved policy allows an assigned member to access selected material and reply.
+Use the requester view for personal reports, including those submitted by staff. For the pilot, the managing PM handles private reports, evidence and replies. Extending private access to members requires a separately approved sharing policy and contract review.
 
 ## 3. Functional requirements
 
@@ -73,7 +73,7 @@ Use the relevant feature section when implementing or testing a workflow. Each r
 - **PRJ-01** Allow the HoD to create and edit projects with a unique nonblank code, name and purpose. Preserve issued references.
 - **PRJ-02** Accept new work only in active projects with exactly one eligible PM. Alert the HoD if the position becomes vacant.
 - **PRJ-03** Transfer outstanding decisions, reviews, risks and follow-ups to a replacement PM. Remove former management rights without changing authorship.
-- **PRJ-04** Allow the PM to invite eligible members. Reject duplicate membership. On removal revoke access and return any unassigned work to the PM.
+- **PRJ-04** The PM invites eligible members. Only the signed-in invitee can accept a current invitation to an active project. Pending invitations grant no team rights. Reject duplicates. Removal cancels a pending invitation or revokes active rights and returns orphaned work to the PM. Re-inviting invalidates prior invitations.
 - **PRJ-05** Block archival until all open work, tickets and follow-ups are resolved or handed over with an owner and next step. Stop intake and ordinary edits after archival.
 - **PRJ-06** Keep authorized history and the handover route accessible. Associate late responses with the original case without granting access to another project.
 
@@ -110,10 +110,10 @@ Every accepted change retains the ticket reference, actor, time and previous his
 ### 3.4 Communication
 
 - **COM-01** Show the audience before posting. Keep internal notes and files private. Prevent in-place conversion to requester replies.
-- **COM-02** Limit mentions and watchers to authorized participants. Stop notices when access ends.
+- **COM-02** Limit mentions and watchers to authorized participants. Stop notices on unsubscribe or loss of access. Recheck permissions before restoring a subscription.
 - **COM-03** Let the PM approve the content and audience of shared updates. Send separate private messages without revealing other recipients or reports.
 - **COM-04** Keep outstanding actions visible until resolved or reassigned. Reading a notice cannot complete the action.
-- **COM-05** Preserve decisions during notification failure. Surface unsent obligations and allow retries without duplicate visible notices.
+- **COM-05** Make pending decisions and their supporting evidence available to authorized participants across sessions. Preserve decisions during notification failure. Surface unsent obligations and allow retries without duplicate visible notices.
 
 | Recipient | Notification events |
 | --- | --- |
@@ -131,7 +131,7 @@ Every accepted change retains the ticket reference, actor, time and previous his
 - **INC-03** Let the PM reject, confirm or undo a link with a reason. Reconcile affected users and follow-ups without losing original receipt times.
 - **INC-04** Count a person once per incident and a top-level fix once per delivery. Keep all intentional reports.
 - **INC-05** Give a separated report its own next action. Never copy another user's outcome across cases.
-- **INC-06** *Should.* Allow the PM to publish and withdraw known issues. Following a notice creates no ticket. Explicitly reporting impact creates a private reference. Retain ordinary intake.
+- **INC-06** *Should.* Allow the PM to publish and withdraw known issues. Following and unfollowing a notice create no ticket. Explicitly reporting impact creates a private reference. Retain ordinary intake.
 
 **Proposed matching rule:** Suggest an exact nonblank error reference, or matching module and version within the configured time window. Without a window, use only the error reference. The PM may link manually.
 
@@ -160,12 +160,12 @@ Every accepted change retains the ticket reference, actor, time and previous his
 #### Plan and maintain the backlog
 
 - **PLN-01** Allow staff to manage internal tasks, bugs, incidents, support and improvements. Combine project, owner, type, priority, status, due date and tag filters. Exclude internal work from requester lists.
-- **PLN-02** Support PM ordering, team estimates, expected outcomes, subtasks and dependencies. Reject circular or self-blocking dependencies.
+- **PLN-02** Support PM ordering, team estimates, expected outcomes, subtasks and dependencies. Reject circular or self-blocking dependencies. Removed links no longer block work. Revalidate restored links.
 - **PLN-03** Require an owner and outcome for routine selection. Compare capacity in compatible units. Show unknown estimates separately.
 #### Start, change and close a sprint
 
 - **PLN-04** Start a sprint with a goal, valid dates, zone, capacity and selection. Freeze original estimates and selection. An item cannot belong to two active sprints.
-- **PLN-05** Retain actor, time and reason for scope or estimate changes. Re-admission cannot multiply points.
+- **PLN-05** Retain actor, time and reason for scope or estimate changes. Re-admission cannot multiply points. Pair each estimate with its unit. During an active sprint the PM records estimate changes through sprint scope without changing the original estimate.
 - **PLN-06** Classify new urgent work in a sprint as added. Flag an existing planned item's escalation without adding points. Between sprints count project flow only.
 - **PLN-07** Close with a recorded goal result, explanation and assigned retrospective action. Retain original, added, removed, completed, cancelled and unfinished items.
 - **PLN-08** Return unfinished items for planning without resetting stage, blockers or age. Preserve closed sprint results.
@@ -209,7 +209,7 @@ Blocking is independent of the stage. Authorized cancellation can terminate unfi
 #### Release confirmation
 
 - **REL-01** Require the result, evidence, approver, acceptance and availability times, audience and applicable release reference. Reject confirmation of future availability.
-- **REL-02** Track partial releases against the agreed audience. Invite only eligible users to retry. Repeated confirmations create no duplicate delivery or invitation.
+- **REL-02** Track partial releases against the agreed audience. Invite only eligible users to retry. Repeated confirmations create no duplicate delivery or invitation. The PM may separately confirm access for a later eligible requester linked to delivered work. Preserve the original audience, delivery time and credit.
 - **REL-03** Keep internal release evidence separate from user instructions. Show cases awaiting communication even after delivery. Replies never change delivery credit.
 
 ### 3.8 Recovery and learning
@@ -347,7 +347,7 @@ Use controlled data and test identities. Record version, environment, policy, ev
 | Check | Exercise and required evidence | PRD |
 | --- | --- | --- |
 | V-01 | Switch from PM to member in another test project. Deny restricted reads, stale sessions and saved links after deactivation. | AC-01 |
-| V-02 | Reject a duplicate code and premature archival. Replace a PM during an incident and verify transfer, access removal and preserved history. | AC-01 |
+| V-02 | Reject access before invitation acceptance and stale acceptance after removal or re-invitation. Reject a duplicate code and premature archival. Replace a PM during an incident and verify transfer, access removal and preserved history. | AC-01 |
 | V-03 | Interrupt an English-language mobile submission after receipt. Retry once, then deliberately resubmit. Expect two distinct tickets in total. | AC-02 |
 | V-04 | Ask for clarification, defer a suggestion, redirect a request and withdraw another. Each shows a reason and next step. A rating leaves recovery unchanged. | AC-02, AC-08 |
 | V-05 | Test optional features on and off. Verify preview, notice withdrawal and filtered export. Two post-release defects out of ten attributable defects yield 20%. | D-08 |
@@ -355,11 +355,11 @@ Use controlled data and test identities. Record version, environment, policy, ev
 | V-07 | Link nine reports from eight people. Undo an incorrect tenth link. Expect ten private reports, eight people on the shared incident and one separate case. | AC-03 |
 | V-08 | At WIP capacity compare a cosmetic issue with a critical outage. Approve the P1 exception without rewriting the sprint plan. Repeat between sprints. | AC-04 |
 | V-09 | A two-hour target starting at 16:00 on a 09:00–17:00 calendar ends at 10:00 next working day. For two owned P1s, one escalation before and one exactly at the cut-off yield K-02 of 50% absent other responses. | AC-04 |
-| V-10 | Reject circular dependencies, missing routine owners and duplicate active sprint membership. Keep missing effort explicit. | AC-05 |
-| V-11 | Plan 60 points, add 12 and deliver 48 planned plus 6 added. Expect velocity 54, predictability 80%, added scope 20%, unplanned share 11.1% and 18 remaining. Verify carry-over, removal and cancellation separately. | AC-05, AC-09 |
+| V-10 | Reject circular dependencies, missing routine owners and duplicate active sprint membership. Keep missing effort explicit. Remove and restore dependencies. Reject unpaired estimates and conflicting sprint edits. | AC-05 |
+| V-11 | Plan 60 points, add 12 and deliver 48 planned plus 6 added. Expect velocity 54, predictability 80%, added scope 20%, unplanned share 11.1% and 18 remaining. Verify carry-over, removal and cancellation separately. Retrieve the explanation, improvement and owner after closure. | AC-05, AC-09 |
 | V-12 | Start at 09:00 and deliver at 17:00 after rework. Overlapping 10:00–12:00 and 11:00–13:00 blocks yield 3 blocked hours, 8 cycle hours and one delivery. | AC-05 |
 | V-13 | Record success, failure and silence on three cases. Only the failed retry reopens directly. A further offer retains the first clock. | AC-06, AC-07 |
-| V-14 | Release to three of eight people. Only those three receive retry instructions. After full release the team earns one delivery credit. | AC-06 |
+| V-14 | Release to three of eight people. Only those three receive retry instructions. After full release the team earns one delivery credit. Verify a later ninth requester can receive a remedy without changing the original eight or earning another credit. | AC-06 |
 | V-15 | At seven days six of eight succeed, one fails and one is silent. Recovery is 75% and reopening is 12.5%. A day-nine success changes only live status. Exclude incomplete windows. | AC-07 |
 | V-16 | Review a prior remedy for one repeat among four incidents. Expect 25% recurrence. Deferrals and internal maintenance produce no recovery claims. | AC-08 |
 | V-17 | Compare permitted dashboard totals and verify distinct empty, zero, unavailable and unconfigured states. | AC-09 |
@@ -379,7 +379,7 @@ Use controlled data and test identities. Record version, environment, policy, ev
 
 The [PRD](PRD.md#7-risks-and-open-decisions) owns D-01–D-08. Approve the following software interpretations before the pilot.
 
-- **S-01** Confirm PM vacancy coverage, member access to evidence and archived handover under D-01, D-02 and D-06. Start with authenticated participants.
+- **S-01** Confirm PM vacancy coverage, invitation acceptance, PM-only private ticket handling and archived handover under D-01, D-02 and D-06. Start with authenticated participants.
 - **S-02** Confirm severity, matching, calendars, WIP, sprint duration, closure and follow-up rules under D-03 to D-07. No automatic closure while policy is undecided.
 - **S-03** Validate the proposed quality targets with engineering and operations. Keep unapproved optional channels off under D-06 and D-08.
 - **S-04** Agree how to label corrected data under D-07. A later user reply alone cannot rewrite past measurements.
