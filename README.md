@@ -154,7 +154,7 @@ The project uses two Neon branches, `development` and `production`. All local ma
 | `.env.migrate.local` | Direct development owner connection for migration and integrity checks |
 | `.env.example` | Credential-free reference for both profiles |
 
-Keep the database owner URL out of the web application profile. Never commit actual credentials or local credential archives. If the development compute changes, review [the pinned target](src/config/neon-target.ts). Use synthetic data on development.
+Keep the active variables and their order in `.env.example` and `.env.local` aligned. The example documents the separate migration profile in comments. `DB_POOL_MAX` defaults to 5. Keep the database owner URL out of the web application profile. Never commit actual credentials or local credential archives. If the development compute changes, review [the pinned target](src/config/neon-target.ts). Use synthetic data on development.
 
 ## Commands
 
