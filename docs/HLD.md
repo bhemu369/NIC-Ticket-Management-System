@@ -30,11 +30,11 @@ flowchart TD
     M["Project manager"] -->|Triage and approval| T
     E["Team member"] -->|Work and evidence| T
     H["Head of Division"] -->|Oversight and decisions| T
-    T -->|Authentication and sessions| I["Better Auth"]
+    T -->|Authentication and sessions| I["Better Auth in the application"]
     T -->|Private replies| R
 ```
 
-A project is the unit of ownership and access within the division. People can hold different roles across projects. The requester portal and staff workspace share one application. Better Auth handles authentication and sessions; requester eligibility and account recovery follow the approved D-02 policy. A staff member filing a personal report uses the requester view.
+A project is the unit of ownership and access within the division. People can hold different roles across projects. The requester portal and staff workspace share one application. The application runs Better Auth and stores its users and sessions in PostgreSQL. Requester provisioning, sign-in methods and account recovery follow the approved D-02 policy. A staff member filing a personal report uses the requester view.
 
 The pilot needs no connection to another project application. The portal can show approved guidance for the existing NIC Service Desk. It does not forward tickets or exchange records with that desk. The system records business cut-offs from approved sources. Authority over the official date stays outside the system.
 
@@ -47,19 +47,18 @@ Arrows show who initiates a request. The web process and worker share business m
 ```mermaid
 flowchart TD
     B["Browser"] -->|HTTPS| G["Reverse proxy"]
-    G -->|Route requests| W["Next.js web application"]
-    W -->|Authentication and session management| I["Better Auth"]
-    W -->|Read and commit via Drizzle ORM| D[("PostgreSQL 17")]
-    W -->|Upload and retrieve| F[("Private file store")]
+    G -->|Route requests| W["Next.js web application with Better Auth"]
+    W -->|Read and commit business and auth records via Drizzle ORM| D[("PostgreSQL 17")]
+    W -->|Upload and retrieve authorized files| F[("Private ticket-evidence bucket")]
     J["Background worker"] -->|Process jobs via Drizzle ORM| D
     J -->|Validate pending files| F
 ```
 
 - **Entry point.** The reverse proxy handles transport security, request limits and routing. It forwards browser requests only to the web application, which serves both interfaces and checks authorization.
 - **Application tier.** Web instances share durable session and business state. A separately supervised worker processes notices, time-based checks, file validation and report updates. It has no public listener. Each job runs with the permissions needed for its purpose.
-- **Data tier.** The application and worker reach private storage through restricted connections. PostgreSQL is authoritative for ownership, visibility, release history and commitments. Files remain inaccessible until the application authorizes retrieval. Backups remain available if the primary environment fails.
+- **Data tier.** The application and worker reach private storage through restricted connections. PostgreSQL is authoritative for ownership, visibility, release history and commitments; Better Auth users and sessions are stored in the same database. PostgreSQL stores file metadata and ownership references, while one private `ticket-evidence` bucket per environment stores file contents. Files remain inaccessible until the application authorizes retrieval. Backups remain available if the primary environment fails.
 
-**Proposed pilot placement.** Use an approved hosting environment with separate production and test data, credentials and file storage. To support the availability target, run multiple web instances behind a health-checked entry point and maintain a database standby. Hosting, failover facilities and capacity remain open for operational review. The pilot needs no separate message broker or search cluster.
+**Proposed pilot placement.** Use an approved hosting environment with separate production and test data, credentials and file storage. Provision one private bucket named `ticket-evidence` in each environment; keep quarantine and released evidence in the same bucket under server-generated object keys. Do not share a bucket across production and test. To support the availability target, run multiple web instances behind a health-checked entry point and maintain a database standby. Hosting, failover facilities and capacity remain open for operational review. The pilot needs no separate message broker or search cluster.
 
 ## 4. Module ownership
 
@@ -157,13 +156,13 @@ A correction to grouping or eligibility requires a reason and a labelled revisio
 
 ## 6. Access and data protection
 
-**Authorization.** Better Auth establishes the signed-in user and session. The application checks active session, current project, role, resource relationship and audience on each protected operation. It denies unverifiable access without revealing whether a private record exists. Saved links, counts, history, downloads, searches and queued notices use the same checks. Protected responses bypass shared caches.
+**Authorization.** Better Auth establishes the signed-in user and database-backed session inside the application. The application checks active session, current project, role, resource relationship and audience on each protected operation. It denies unverifiable access without revealing whether a private record exists. Saved links, counts, history, downloads, searches and queued notices use the same checks. Protected responses bypass shared caches.
 
 **Ownership changes.** Each active project needs one eligible PM to accept work. A transfer moves pending decisions and management rights together while preserving authorship. Removal takes effect on the next protected request. A vacancy stops new work and alerts the HoD. Archival requires completed work or an accountable handover. A late reply follows the original case and authorized handover route without granting access to the destination project.
 
 **Private content.** Keep staff notes distinct from requester replies. HoD oversight permits aggregate views and assigned decisions. It grants no automatic access to private evidence. Until a sharing policy is approved, the PM handles requester evidence on the staff side. Optional exports recheck access at retrieval. Published guidance uses reviewed text without private source material.
 
-**Files and history.** Quarantine uploads in private storage. Check type, size and content before release. Keep text intake available during validation. Encrypt traffic and stored data. Restrict service credentials and manage secrets separately. Keep business history append-only for ordinary users. Apply approved retention and holds to records, files and backups. Keep private content and secrets out of logs and alerts.
+**Files and history.** Store ticket attachments and permitted recordings in the private `ticket-evidence` bucket. Quarantine uploads there until type, size and content checks pass. Use server-generated object keys; keep original filenames as controlled metadata only. Keep text intake available during validation. Encrypt traffic and stored data. Restrict service credentials and manage secrets separately. Keep business history append-only for ordinary users. Apply approved retention and holds to records, files and backups. Keep private content and secrets out of logs and alerts.
 
 ## 7. Reliability and operations
 
@@ -213,7 +212,11 @@ PostgreSQL enforces constraints and triggers. Engineers must keep the TypeScript
 
 ### Accepted authentication decision
 
-**Better Auth** is the selected authentication library for sign-in and session management in the Next.js application. The application remains responsible for deriving current project permissions and enforcing authorization on every protected operation. Eligible requester rules and the account recovery process remain subject to D-02.
+Use the standard **Better Auth** library inside the Next.js application with PostgreSQL-backed users and sessions through the selected Drizzle data layer. The application remains responsible for deriving current project permissions and enforcing authorization on every protected operation. Keep Neon Managed Better Auth disabled so authentication runs in the application and can use any approved PostgreSQL host while production hosting remains under review. Eligible requester provisioning, sign-in methods and account recovery remain subject to D-02.
+
+### Accepted evidence storage decision
+
+Use one private object storage bucket named `ticket-evidence` per environment for all ticket attachments and permitted recordings. PostgreSQL stores file metadata, ownership and validation state; the bucket stores the bytes. Use one bucket because these files share the same private access, validation and retention rules. Keep quarantine and released objects inside that bucket under server-generated keys. Separate production and test buckets to preserve environment isolation.
 
 ### Architecture decisions proposed for approval
 
@@ -226,7 +229,7 @@ PostgreSQL enforces constraints and triggers. Engineers must keep the TypeScript
 
 ### Open decisions
 
-- **Access and handover** depend on D-01, D-02, D-06 and S-01. Confirm the intake route, eligible requesters and account recovery policy, vacancy cover and evidence rules. Better Auth is selected for authentication and session management.
+- **Access and handover** depend on D-01, D-02, D-06 and S-01. Confirm the intake route, eligible requester provisioning, sign-in methods and account recovery, vacancy cover and evidence rules. Better Auth is selected; production hosting remains subject to approval.
 - **Delivery and recovery** depend on D-03, D-04, D-05 and S-02. Confirm calendars, priority, sprint limits, communication and closure rules. Leave automatic closure off while undecided.
 - **Measurement and operations** depend on D-06, D-07, D-08, S-03 and S-04. Confirm optional features, observation windows and revision labels. Engineering and operations must validate hosting, backup coverage and proposed quality targets.
 

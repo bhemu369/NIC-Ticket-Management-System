@@ -24,7 +24,7 @@ One National Informatics Centre (NIC) division manages one or more software proj
 
 ### 2.1 Operating environment
 
-The requester portal and internal workspace support mobile and desktop use. Better Auth supplies the application's authentication and session management. The approved account recovery process and eligible requester policy remain subject to D-02. Optional microphone access supports voice reports. The pilot depends on the approved identity process, a project calendar and access to authorized records. No dedicated hardware, operating system or deployment platform is prescribed.
+The requester portal and internal workspace support mobile and desktop use. The Next.js application uses Better Auth with PostgreSQL-backed users and sessions. The approved account provisioning, sign-in methods and recovery process remain subject to D-02. Optional microphone access supports voice reports. The pilot depends on the approved identity policy, a project calendar and access to authorized records. No dedicated hardware, operating system or deployment platform is prescribed.
 
 | Interface | Expected behavior on failure |
 | --- | --- |

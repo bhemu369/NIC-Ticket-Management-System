@@ -152,7 +152,7 @@ Review duplicate intake, incorrect grouping, hidden unmet demand and recurring i
 | Decision | Agreement needed | Proposed participants |
 | --- | --- | --- |
 | D-01 | Pilot project, intake route and relationship with the existing desk | HoD and PM |
-| D-02 | Eligible requesters and account recovery; Better Auth is the selected authentication library | HoD and identity owner |
+| D-02 | Eligible requester provisioning, sign-in methods and account recovery; the application uses Better Auth with PostgreSQL-backed sessions | HoD and identity owner |
 | D-03 | Severity, service targets, calendar, deadlines and escalation cover | PM, HoD and service owner |
 | D-04 | Sprint length, capacity, estimates, work limits and exceptions | PM and team |
 | D-05 | Verification eligibility, reminders, closure and reopening | PM and requesters |

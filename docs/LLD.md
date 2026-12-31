@@ -89,7 +89,7 @@ Reject invalid changes as a unit. Never return success before commit. Roll back 
 
 [Source rules](SRS.md#22-role-boundaries) · IAM-01–04, PRJ-01–06
 
-Resolve the current user from the Better Auth session. A sign-in failure uses the approved account recovery route. Derive permissions from project membership, selected workspace, relationship to the record and audience. Scope reads before filtering, counting or pagination. Use a separate personal view even when the requester is a staff member. Clear session access on sign-out and discard stale view data on project or workspace changes.
+Resolve the current user from the application-managed Better Auth session stored in PostgreSQL through Drizzle. A sign-in failure uses the approved account recovery route. Derive permissions from project membership, selected workspace, relationship to the record and audience. Scope reads before filtering, counting or pagination. Use a separate personal view even when the requester is a staff member. Clear session access on sign-out and discard stale view data on project or workspace changes.
 
 - **Project setup.** Validate code uniqueness, required fields and project manager (PM) eligibility. Permit intake only for an active project with exactly one eligible PM. A vacancy pauses new work and alerts the Head of Division (HoD).
 - **PM transfer.** Verify HoD authority, lock the project, verify the successor, replace management rights and move open decisions, reviews, risks and follow-ups together. Preserve original authorship. Re-evaluate queued recipients.
@@ -102,7 +102,7 @@ Resolve the current user from the Better Auth session. A sign-in failure uses th
 1. The portal selects the sole eligible project when possible. Preserve English text in a safe, requester-scoped draft. Show sensitive-data warnings and upload limits before submission.
 2. Validate the type and either nonblank text or a permitted, validated recording. If audio is disabled or fails, preserve the text option. Never accept an empty report because a recording is still pending.
 3. Run `submit` through the command handler. Create the stable reference, original receipt time, New ticket, PM triage action and pending notice together. A lost response uses the same attempt.
-4. Store optional files privately in quarantine. Bind each validated result to its uploader, intended audience and exact file version. Replacing a file invalidates any pending result for the previous version. Recheck authorization on attachment and retrieval. A rejected optional file can be added later without resubmission.
+4. Store optional files in the private `ticket-evidence` bucket under server-generated keys, with quarantine and released objects in the same bucket. Bind each validated result to its uploader, intended audience and exact file version in PostgreSQL. Replacing a file invalidates any pending result for the previous version. Recheck authorization on attachment and retrieval. A rejected optional file can be added later without resubmission.
 
 Use separate operations for internal notes and requester replies. Display the audience before sending. A staff note cannot be republished by switching its audience. Expand PM-approved shared updates into individual private messages. Validate each watcher and mention against current access.
 
@@ -316,7 +316,7 @@ The [SRS acceptance checks](SRS.md#6-verification) remain authoritative. These a
 
 ### Decisions carried forward
 
-Follow the [PRD decisions](PRD.md#7-risks-and-open-decisions), [SRS interpretations](SRS.md#71-constraints-and-decisions) and [HLD review items](HLD.md#8-decisions-and-review). Better Auth is selected for authentication and session management. Eligible requester and account recovery rules, evidence rules, calendar and sprint policies, communication timing, observation windows and quality targets remain subject to review.
+Follow the [PRD decisions](PRD.md#7-risks-and-open-decisions), [SRS interpretations](SRS.md#71-constraints-and-decisions) and [HLD review items](HLD.md#8-decisions-and-review). The application runs Better Auth with PostgreSQL-backed sessions; Neon Managed Better Auth stays disabled while production hosting remains under review. Use one private `ticket-evidence` bucket per environment. Eligible requester provisioning and account recovery, evidence policy, calendar and sprint policies, communication timing, observation windows and quality targets remain subject to review.
 
 The pilot keeps voice, known issues, published guidance, exports and defect escape reporting independently optional. Following a known issue creates no ticket until the person explicitly reports impact. Keep intake origin and confirmation source for future extensions. The SDK, automatic recovery feeds and cross-project correlation remain deferred.
 
