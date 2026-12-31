@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, InputField, SelectField } from "@/components/ui";
-import type { ReportTypeId } from "@/types";
+import type { ReportTypeId } from "./types";
 import { IMPACT_OPTIONS, REPORT_TYPES, REQUESTER_PROFILE } from "./lib/mock-data";
 
 export function NewReportForm() {

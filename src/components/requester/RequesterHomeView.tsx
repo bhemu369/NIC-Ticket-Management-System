@@ -1,15 +1,7 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui";
-import type { StatusTone } from "@/components/ui";
+import { STATUS_TONE } from "./status";
 import { RECENT_UPDATES, REQUESTER_PROFILE, REQUESTER_TICKETS } from "./lib/mock-data";
-
-const STATUS_TONE: Record<string, StatusTone> = {
-	verify: "warning",
-	waiting: "info",
-	remedy: "neutral",
-	verified: "success",
-	reopened: "error",
-};
 
 const DOT_COLOR = {
 	mint: "bg-bright-mint",

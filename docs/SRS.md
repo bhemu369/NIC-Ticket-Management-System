@@ -2,29 +2,37 @@
 
 **Software Requirements Specification (SRS)**
 
-NIC-PTM-SRS v0.2, 29 December 2026. Draft for engineering and stakeholder review.
+NIC-PTM-SRS v0.4 · 31 December 2026 · Draft for engineering and stakeholder review
 
-**Purpose.** Define the software behavior needed to implement and verify [PRD v0.2](PRD.md). Product priorities and outcome definitions belong to the PRD. Architecture, database design, API contracts and the build plan have separate owners.
+**Input:** [PRD](PRD.md) · **Purpose:** Specify testable software behavior, permissions, calculations and quality requirements. This revision improves readability and worked examples; requirement IDs and scope are retained. Architecture and implementation decisions belong in the HLD and LLD.
 
 [Context](#1-scope-and-context) · [Interfaces](#2-interfaces-and-permissions) · [Functions](#3-functional-requirements) · [Data](#4-logical-data-and-reporting) · [Quality](#5-quality-requirements) · [Verification](#6-verification) · [References](#7-supporting-information)
 
 ## 1. Scope and context
 
-One National Informatics Centre (NIC) division manages one or more software projects. The pilot must work with one project and no external application integration. A requester needs no technical knowledge of project ownership. Team members use the internal workspace. Managers coordinate delivery and escalation.
+One NIC division manages one or more projects. The pilot must support one project without external integrations. Requesters need not know the team structure; staff use an internal workspace.
 
-**Three independent records**
+### Core domain terms
 
-- A **ticket** records one intentional submission and its private conversation.
-- A **work item** records the team's response. One master incident can group several tickets around a shared fix.
-- A **recovery case** tracks one person's blocked task within an incident. Repeated reports of the same failure by that person do not create extra cases.
+| Term | Meaning |
+| --- | --- |
+| Ticket | One intentional report and its private conversation. A second intentional report receives a separate ticket. |
+| Incident | A shared issue that can group multiple related tickets even before the cause is confirmed. |
+| Work item | A unit of team work, such as implementing a fix or carrying out maintenance. Several tickets can share one work item. |
+| Recovery case | One person's blocked task. Repeated reports of the same task within an incident do not create extra recovery cases. |
+| Remedy offer | An available solution communicated privately to an affected requester with instructions to retry. |
+| Obligation | An outstanding action or decision with a responsible owner, independent of notification delivery. |
+| Work in progress (WIP) | All work items that have started and are not finished, including blocked items and items awaiting review or delivery. |
 
-**Conventions.** Each numbered rule defines an obligation of the software. For example, “Record” means “The system shall record”. The priority is Must unless marked Should or Future. Optional functions apply only when enabled. Their fallbacks always apply. Proposed values require review under section 7. The verification index preserves v0.1 identifiers.
+These concepts are separate so ticket volume, affected people, delivered work and verified user outcomes can be measured independently.
+
+**Conventions:** Numbered requirements are mandatory (“the system shall”) unless marked Should or Future. Optional requirements apply only when enabled; fallbacks always apply. Proposed policies require approval under §7. IDs are stable for traceability. Diagrams and worked examples clarify the requirements but do not add new rules.
 
 ## 2. Interfaces and permissions
 
 ### 2.1 Operating environment
 
-The requester portal and internal workspace support mobile and desktop use. The Next.js application uses Better Auth with PostgreSQL-backed users and sessions. The approved account provisioning, sign-in methods and recovery process remain subject to D-02. Optional microphone access supports voice reports. The pilot depends on the approved identity policy, a project calendar and access to authorized records. No dedicated hardware, operating system or deployment platform is prescribed.
+Support mobile and desktop browsers for the portal and staff workspace. Account provisioning, sign-in methods and recovery require D-02 approval. Optional voice reports use microphone access. The pilot depends on approved identity policy, project calendar and authorized records; no dedicated hardware or operating system is required. Technology choices are in the [HLD](HLD.md).
 
 | Interface | Expected behavior on failure |
 | --- | --- |
@@ -50,12 +58,18 @@ Use the requester view for personal reports, including those submitted by staff.
 
 ## 3. Functional requirements
 
+Use the relevant feature section when implementing or testing a workflow. Each requirement ID is stable; the [traceability index](#appendix-a-traceability) links product requirements to software requirements and acceptance checks.
+
 ### 3.1 Sign-in and project ownership
+
+#### Identity and permissions
 
 - **IAM-01** Authenticate eligible users through the approved process. Sign-out ends protected access for that session.
 - **IAM-02** Check current authorization on every protected action, including the next request after removal or deactivation.
 - **IAM-03** Apply access rules to search, counts, saved links, files, notifications, exports and history. Denied access must not reveal whether a private ticket exists.
 - **IAM-04** Recalculate privileges on workspace or project change. Keep staff material out of personal submissions.
+#### Project ownership and membership
+
 - **PRJ-01** Allow the HoD to create and edit projects with a unique nonblank code, name and purpose. Preserve issued references.
 - **PRJ-02** Accept new work only in active projects with exactly one eligible PM. Alert the HoD if the position becomes vacant.
 - **PRJ-03** Transfer outstanding decisions, reviews, risks and follow-ups to a replacement PM. Remove former management rights without changing authorship.
@@ -65,10 +79,14 @@ Use the requester view for personal reports, including those submitted by staff.
 
 ### 3.2 Report submission
 
+#### Intake and submission
+
 - **IN-01** Require an eligible project, a valid report type and nonblank description or permitted recording. Preselect a sole eligible project. Warn against sharing passwords, one-time codes and unrelated personal data.
 - **IN-02** Issue a stable project reference, receipt time, New status and next step. Add the same report to PM triage. Preserve English text.
 - **IN-03** Retain safe draft input after interruption. A retry of the same submission returns the existing receipt if accepted. A deliberate second report receives a new reference.
 - **IN-04** Permit preview and removal before sending. Identify individual upload failures and allow later attachment without resubmitting a ticket.
+#### Tracking and optional voice input
+
 - **IN-05** Let requesters find their reports by reference or status, view the conversation, reply, request reopening and rate the outcome. A rating does not change recovery.
 - **IN-06** *Should.* Permit recording, preview, replacement and deletion before submission. Keep text available if audio fails or permission is declined. No transcription is required.
 
@@ -97,9 +115,16 @@ Every accepted change retains the ticket reference, actor, time and previous his
 - **COM-04** Keep outstanding actions visible until resolved or reassigned. Reading a notice cannot complete the action.
 - **COM-05** Preserve decisions during notification failure. Surface unsent obligations and allow retries without duplicate visible notices.
 
-Notify the PM of new reports, responses, blockers, review submissions and failed retries. Notify the assignee of changes and reviews, and the PM and owner of approaching or missed targets. Notify the HoD of escalations and the PM of responses. Notify requesters of questions, public updates, reminders and retry invitations.
+| Recipient | Notification events |
+| --- | --- |
+| PM | New reports, responses, blockers, review submissions, failed retries, approaching or missed targets, HoD responses |
+| Assignee / work owner | Work changes, reviews, approaching or missed targets |
+| HoD | Escalations |
+| Requester | Questions, requester-visible updates, reminders and retry invitations |
 
 ### 3.5 Incident grouping and priority
+
+#### Group related reports
 
 - **INC-01** At triage record the affected task, impact and recovery eligibility. Record reasons for exclusions or reclassification.
 - **INC-02** Suggest same-project matches with visible evidence. A suggestion alone cannot link reports or alter priority.
@@ -108,7 +133,9 @@ Notify the PM of new reports, responses, blockers, review submissions and failed
 - **INC-05** Give a separated report its own next action. Never copy another user's outcome across cases.
 - **INC-06** *Should.* Allow the PM to publish and withdraw known issues. Following a notice creates no ticket. Explicitly reporting impact creates a private reference. Retain ordinary intake.
 
-**Proposed rules for review.** Suggest a match on an exact nonblank error reference or matching module and version within the configured time window. Without that window use only the error reference. The PM may also link reports manually.
+**Proposed matching rule:** Suggest an exact nonblank error reference, or matching module and version within the configured time window. Without a window, use only the error reference. The PM may link manually.
+
+#### Prioritize and escalate work
 
 | Level | Proposed decision criteria |
 | --- | --- |
@@ -124,26 +151,49 @@ Notify the PM of new reports, responses, blockers, review submissions and failed
 - **PRI-05** Alert the PM and work owner to approaching and missed targets. Separate unassigned work from overdue work. Show missing target policies as Not configured.
 - **PRI-06** Flag threatened cut-offs and authority gaps for PM escalation. Record impact, decision needed, next owner and HoD response without changing the delivery stage.
 
-**Proposed clock policy.** Measure response and resolution targets from original receipt using agreed business hours and holidays. First response requires a substantive reply. Resolution requires a remedy offer or communicated final decision. Show withdrawals separately. Grouping, reassignment and waiting do not restart either clock. Team due dates and service cut-offs use recorded instants. The software cannot change an official deadline.
+#### Service clocks
+
+**Proposed clock policy:** Start both clocks at original receipt using agreed business hours and holidays. Stop response on a substantive reply; stop resolution on a remedy offer or communicated final decision. Show withdrawals separately. Grouping, reassignment and waiting never restart clocks. Team due dates and cut-offs use recorded instants; the system cannot change official deadlines.
 
 ### 3.6 Backlog, sprints and board
+
+#### Plan and maintain the backlog
 
 - **PLN-01** Allow staff to manage internal tasks, bugs, incidents, support and improvements. Combine project, owner, type, priority, status, due date and tag filters. Exclude internal work from requester lists.
 - **PLN-02** Support PM ordering, team estimates, expected outcomes, subtasks and dependencies. Reject circular or self-blocking dependencies.
 - **PLN-03** Require an owner and outcome for routine selection. Compare capacity in compatible units. Show unknown estimates separately.
+#### Start, change and close a sprint
+
 - **PLN-04** Start a sprint with a goal, valid dates, zone, capacity and selection. Freeze original estimates and selection. An item cannot belong to two active sprints.
 - **PLN-05** Retain actor, time and reason for scope or estimate changes. Re-admission cannot multiply points.
 - **PLN-06** Classify new urgent work in a sprint as added. Flag an existing planned item's escalation without adding points. Between sprints count project flow only.
 - **PLN-07** Close with a recorded goal result, explanation and assigned retrospective action. Retain original, added, removed, completed, cancelled and unfinished items.
 - **PLN-08** Return unfinished items for planning without resetting stage, blockers or age. Preserve closed sprint results.
+#### Board, work limits and blockers
+
 - **BRD-01** Keep board and list consistent under equivalent filters. Apply the same rules to dragging and keyboard actions. Explain a denied move.
 - **BRD-02** Count all started unfinished items toward the work-in-progress (WIP) limit, including hidden and blocked items. At capacity allow only a recorded PM-approved P1 exception. Never evict work after a limit reduction.
 - **BRD-03** Let the assignee raise and clear blockers. Record each blocker's cause, owner, next action and opening and clearing times.
 - **BRD-04** Prevent forward movement until all blockers clear. Resume from the existing stage. Allow authorized rejection, cancellation or reassignment.
 
-**Proposed sprint policy.** Start with one active sprint per project and a configurable 14-day duration. An overdue sprint stays active until closed. On removal, unstarted routine items return to the backlog. Started items retain their WIP status.
+**Proposed sprint policy:** One active sprint per project, configurable 14-day duration. An overdue sprint remains active until closed. Removed unstarted routine items return to backlog; started items stay in WIP.
 
 ### 3.7 Work item lifecycle and release
+
+#### Work lifecycle
+
+```mermaid
+flowchart TD
+    A[Backlog] --> B[Ready]
+    B --> C[In progress]
+    C --> D[In review]
+    D -->|Rejected| C
+    D -->|Accepted| E[Awaiting delivery]
+    E -->|Full availability| F[Delivered]
+    D -->|Accepted usable internal result| F
+```
+
+Blocking is independent of the stage. Authorized cancellation can terminate unfinished work; those rules appear in the transition table below. The diagram is a reading aid, not a second set of transition rules.
 
 | ID | Starting stage | Required transition |
 | --- | --- | --- |
@@ -156,11 +206,15 @@ Notify the PM of new reports, responses, blockers, review submissions and failed
 | WRK-07 | Any unfinished stage | Permit PM cancellation with a reason and next steps for linked reports. Remove from WIP and remaining demand without delivery credit. |
 | WRK-08 | Delivered or Cancelled | Preserve the final stage. Create linked follow-up work when further action is needed. |
 
+#### Release confirmation
+
 - **REL-01** Require the result, evidence, approver, acceptance and availability times, audience and applicable release reference. Reject confirmation of future availability.
 - **REL-02** Track partial releases against the agreed audience. Invite only eligible users to retry. Repeated confirmations create no duplicate delivery or invitation.
 - **REL-03** Keep internal release evidence separate from user instructions. Show cases awaiting communication even after delivery. Replies never change delivery credit.
 
 ### 3.8 Recovery and learning
+
+#### Verify requester outcomes
 
 - **REC-01** Show eligible blocked tasks as Awaiting first remedy until a remedy is both available and communicated to that person.
 - **REC-02** At the first offer, invite a retry and set Awaiting reply. Preserve the original offer time across reassignment, reminders and further offers.
@@ -172,6 +226,8 @@ Notify the PM of new reports, responses, blockers, review submissions and failed
 
 A new offer can prompt another retry. Preserve the last reported failure for measurement until another explicit outcome arrives. An administrative closure cannot erase an eligible case from the recovery calculation.
 
+#### Learn from prior remedies
+
 - **KNW-01** Support internal search by symptom, module, version or remedy. Identify a cause as unknown, suspected or confirmed. Respect original evidence permissions.
 - **KNW-02** Let the PM link a repeat incident to a delivered remedy for the same confirmed cause. Record review, prevention decision, owner and next review.
 - **KNW-03** *Should.* Permit PM publication of reviewed guidance without private source material. Withdrawal ends requester access and retains internal history. Direct replies remain available.
@@ -180,16 +236,16 @@ A new offer can prompt another retry. Preserve the last reported failure for mea
 
 ### 4.1 Counting and access
 
-A project owns its tickets, work items, membership, deadlines and sprint history. A shared fix may serve many private tickets. A report retains its own receipt time after linking. A recovery outcome never establishes delivery of a second work item. The database design will specify storage.
+Each project owns its records. Shared work does not replace private tickets, reset receipt times or multiply delivery credit.
 
-- **RPT-01** Show the HoD risks and decisions, the PM project queues and workload, members their authorized work and requesters personal progress. Never rank people by story points.
+- **RPT-01** Show risks and decisions to the HoD; project queues and workload to the PM; authorized work to members; personal progress to requesters. Never rank people by story points.
 - **RPT-02** Display scope, period, time zone, as-of time, units and missing data. Show counts with rates and allow reconciliation with authorized records. Use N/A for a zero denominator. Distinguish zero, no history and unavailable data.
 - **RPT-03** Count demand as distinct reports, impact as people per incident and delivery as completed top-level items. Across incidents label summed cases separately from unique people.
 - **RPT-04** *Should.* Export only permitted, filtered records to CSV or spreadsheet. Recheck access at retrieval. Exclude private conversations and evidence from shared summaries. Keep core measures visible without export.
 
 ### 4.2 Service measures
 
-Use the approved project time zone. For an even count, take the mean of the two middle values for the median. Proposed convention D-07 includes the period start and excludes the next period's start. Calculate before rounding. Show the population with every rate.
+Use the approved project time zone. For even populations the median is the mean of the middle two values. Proposed D-07 convention: inclusive period start, exclusive next start. Round only after calculation; show the population for every rate.
 
 | ID | Measure | Required calculation |
 | --- | --- | --- |
@@ -202,6 +258,8 @@ Use the approved project time zone. For an even count, take the mean of the two 
 | MET-07 | Prevention, K-05 | Repeat incidents reviewed with a prevention decision by the next sprint review divided by those due. Show pending reviews separately. |
 
 The proposed observation window ends seven local calendar days after the first offer, at the same local time. Include a reply exactly at the boundary. Exclude information-only requests, suggestions, internal work and withdrawn reports with recorded reasons. A case still awaiting a first remedy remains visible outside the measured population.
+
+**Worked example (V-15):** At the observation boundary, eight eligible cases have completed their windows. Six are verified, one reported failure and one gave no reply. Verified recovery is 6 ÷ 8 = 75%; reopening is 1 ÷ 8 = 12.5%. If the silent requester succeeds on day nine, live recovery improves; the previously measured seven-day result remains 75%.
 
 ### 4.3 Sprint and flow measures
 
@@ -217,26 +275,48 @@ The proposed observation window ends seven local calendar days after the first o
 | MET-15 | Burnup and burndown | Show total, delivered and remaining in-scope points over time. Mark changes and cancellations explicitly. Scope reduction cannot earn delivery credit. |
 | MET-16 | Defect escape, Should | For an agreed release and observation window, divide confirmed defects first discovered after release by all confirmed attributable defects. Mark incomplete observations. |
 
+#### Worked example: sprint results (V-11)
+
+The original sprint contains 60 estimated points. The PM adds 12 points during the sprint. By close, the team delivers 48 original points and six added points. Assume no cancellations or removals in this example.
+
+| Measure | Calculation | Result |
+| --- | --- | --- |
+| Velocity | 48 + 6 | 54 points |
+| Predictability | 48 ÷ 60 × 100 | 80% |
+| Added scope | 12 ÷ 60 × 100 | 20% |
+| Unplanned delivery share | 6 ÷ 54 × 100 | 11.1% |
+| Remaining scope | 60 + 12 − 54 | 18 points |
+
+The team delivered 54 points, but completed only 80% of the original plan. These metrics answer different questions and should be read together. The requirement table above remains authoritative.
+
 K-01 is assessed through a usability exercise. Divide independent completions by everyone asked to attempt the journey. No automatic tracking of assistance is required.
 
 ## 5. Quality requirements
 
 ### 5.1 Required safeguards
 
+#### Privacy and auditability
+
 - **NFR-01** Deny unauthorized operations across every view without revealing protected information or changing business state.
 - **NFR-02** Collect approved identity and task details only. Keep secrets, private conversations and raw files out of diagnostics, shared totals and alert text.
 - **NFR-03** Keep an authorized history of access changes, assignments, priority, dates, grouping, scope, escalation, release, recovery, reopening and closure. Record actor, time, project, reference, change and required reason. Restrict access to the appropriate project audience.
 - **NFR-04** Preserve correction history. Disallow ordinary history edits and deletion. Honor approved retention rules and holds. Archival alone never deletes records.
+#### Consistency and error recovery
+
 - **NFR-05** Reject conflicting stale decisions with a refresh prompt. Concurrent starts cannot exceed routine WIP capacity.
 - **NFR-06** After confirmation, a fresh authorized read shows the change and history. For an uncertain result provide reconciliation before retry.
+#### Usability and accessibility
+
 - **NFR-07** Support keyboard operation, logical focus order, visible focus, accessible labels and errors. Provide alternatives to dragging, color and audio.
 - **NFR-08** Preserve English text on mobile and desktop. Identify invalid fields and corrections. Offer a list alternative to the board.
+#### Resilience and evidence safety
+
 - **NFR-09** Preserve core intake, records and action queues if optional features or alerts fail. Distinguish unavailable results from empty lists.
 - **NFR-10** Withhold evidence that cannot be authorized or validated. Permit submission without optional evidence. Never expose technical diagnostics to requesters.
 
 ### 5.2 Proposed engineering targets
 
-These evaluation targets await approval under S-03. They are separate from the PRD's business indicators.
+Proposed engineering targets (S-03 approval pending), separate from PRD business measures.
 
 | ID | Attribute | Proposed acceptance condition |
 | --- | --- | --- |
@@ -246,11 +326,21 @@ These evaluation targets await approval under S-03. They are separate from the P
 | NFR-14 | Recovery | Restore essential access and intake within four hours with at most 15 minutes of lost changes. Reconcile restored permissions, receipts, history, sprint plans and outcomes. |
 | NFR-15 | Accessibility | Evaluate essential journeys against applicable [WCAG 2.2](https://www.w3.org/TR/WCAG22/) A and AA criteria, including a 320 CSS pixel viewport and 200% zoom. |
 
-**Reference workload.** Use a test project with 10,000 tickets and 2,000 work items. Run 50 concurrent sessions for 30 minutes after five minutes of warm-up. Mix 60% views, 20% searches, 15% text writes and 5% dashboards. Collect at least 100 samples per category. Measure action to usable result, excluding file transfer and external sign-in time. Record test conditions and errors separately.
+**Reference workload**
+
+| Test parameter | Proposed value |
+| --- | --- |
+| Data | One project with 10,000 tickets and 2,000 work items |
+| Concurrent sessions | 50 |
+| Duration | Five-minute warm-up, followed by 30 minutes of measurement |
+| Request mix | 60% views, 20% searches, 15% text writes, 5% dashboards |
+| Sample size | At least 100 samples per category |
+
+Measure the time from the user action to a usable result, excluding file transfer and external sign-in time. Record test conditions and errors separately.
 
 ## 6. Verification
 
-Use controlled data and separate test identities. Record the version, policy values, environment, evidence, actual result and reviewer. Mark each check Pass, Fail, Blocked or Not applicable. Explain omissions and test optional fallbacks. The scenarios specify expected behavior. Execution is pending.
+Use controlled data and test identities. Record version, environment, policy, evidence, actual result and reviewer; mark Pass, Fail, Blocked or Not applicable with reasons. Test optional fallbacks. Execution is pending.
 
 ### 6.1 Acceptance checks
 
@@ -287,7 +377,7 @@ Use controlled data and separate test identities. Record the version, policy val
 
 ### 7.1 Constraints and decisions
 
-The PRD owns decisions D-01 through D-08. Before pilot approval, review these proposed software interpretations.
+The [PRD](PRD.md#7-risks-and-open-decisions) owns D-01–D-08. Approve the following software interpretations before the pilot.
 
 - **S-01** Confirm PM vacancy coverage, member access to evidence and archived handover under D-01, D-02 and D-06. Start with authenticated participants.
 - **S-02** Confirm severity, matching, calendars, WIP, sprint duration, closure and follow-up rules under D-03 to D-07. No automatic closure while policy is undecided.

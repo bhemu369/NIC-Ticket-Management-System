@@ -2,31 +2,36 @@
 
 **Product Requirements Document (PRD)**
 
-NIC-PTM-PRD v0.2, 29 December 2026. Draft for review.
+NIC-PTM-PRD v0.4 · 31 December 2026 · Draft for stakeholder review
 
-**Decision requested.** Agree on the scope and success measures for a one-project pilot. The proposed sponsor is the Head of Division (HoD). The project manager (PM) maintains this brief. The application, named owners and launch date remain open.
+**Decision requested:** Approve the one-project pilot scope and success measures. Proposed sponsor: Head of Division (HoD); brief maintained by the project manager (PM). Named owners, pilot project and launch date remain open. This revision improves clarity and examples without changing scope.
 
 [Problem](#1-problem-and-opportunity) · [Users](#2-users) · [Goals](#3-goals-and-success-measures) · [Scope](#4-pilot-scope) · [Journey](#5-user-journey) · [Features](#6-product-requirements) · [Decisions](#7-risks-and-open-decisions) · [Acceptance](#8-pilot-acceptance)
 
 ## 1. Problem and opportunity
 
-A user who cannot submit a form needs to know when to try again. The project team needs to know how many people are affected and whether to interrupt planned work. After release, the PM needs to know who still needs help.
+A user blocked by an application issue needs a clear next step. The project team needs to understand affected users, decide whether to interrupt planned work and learn who still needs help after release.
 
-**Product promise.** Give each person a private ticket. Let the team group reports around a common fix, balance it against sprint commitments and verify the outcome with each affected person.
+**Product promise:** One private ticket per report, one shared fix for related reports, Agile delivery tracking and individual recovery confirmation.
 
-Imagine eight applicants blocked two hours before a deadline. The team releases one fix. Six applicants succeed, one still fails and one has yet to reply. The PM sees one delivery, six confirmed recoveries and two people needing follow-up.
+### Product differentiators
 
-The pilot will test three assumptions using actual reports and sprint reviews.
+| Problem | Product approach | Benefit |
+| --- | --- | --- |
+| Multiple users report the same issue | Keep private tickets but group related reports around one incident and its shared work. | Less duplicate investigation; each reporter retains a separate conversation. |
+| Urgent support work interrupts a sprint | Track changes to the original sprint plan and their reasons. | The PM can explain delivery delays instead of hiding scope changes. |
+| A release is complete but users may still be blocked | Ask affected users to retry and record their individual outcomes. | The PM sees which users still need help. |
+| The same failure returns | Connect a new repeat incident to previous remedies and prevention decisions. | The team can learn from past fixes. |
 
-- Several reports about one failure can lead to duplicate assignments.
-- Interruptions can obscure why a sprint missed its goal.
-- Users can remain blocked after a fix goes live.
+**Example:** Eight applicants report the same failed submission. The team delivers one fix; six applicants confirm success, one still fails and one does not respond. The team gets credit for one delivery, but two applicants still need follow-up.
 
-The project has no measured baseline yet.
+These benefits are hypotheses to validate during the pilot. No measured baseline exists yet.
 
 ## 2. Users
 
-The National Informatics Centre (NIC) is the intended setting. One division oversees projects. Each active project has one PM and a team. “Requester” and “User” describe the same role. A person's responsibilities can differ by project.
+The product follows the agreed project-level structure of the National Informatics Centre (NIC): one Head of Division (HoD) oversees one or more projects, each active project has one project manager (PM), and the PM coordinates that project's team.
+
+The requester is outside this management hierarchy: they interact with the project through their own feedback and tickets. A staff member can also use the requester view for a personal report. Responsibilities may differ by project.
 
 | User | What they need to accomplish |
 | --- | --- |
@@ -39,7 +44,7 @@ The National Informatics Centre (NIC) is the intended setting. One division over
 
 **Primary measure.** A recovery is verified when the requester confirms that the previously blocked task succeeded. A closed ticket or message receipt alone cannot establish that outcome.
 
-Each goal has a proposed pilot indicator. The targets require stakeholder review.
+The indicators and targets below are proposed for stakeholder approval.
 
 | Goal | Indicator | Proposed target |
 | --- | --- | --- |
@@ -49,15 +54,19 @@ Each goal has a proposed pilot indicator. The targets require stakeholder review
 | G-04. Restore task completion | K-04. Eligible cases have confirmed success at the end of the proposed seven-day period after the first remedy offer. | At least 80% |
 | G-05. Learn from repeat failures | K-05. Repeat incidents receive a review of the earlier fix and a prevention decision by the next sprint review. | At least 90% |
 
+### Pilot evaluation
+
 The PM and HoD should compare two baseline sprints with the next two comparable sprints. Evaluate K-01 separately across access needs. Review counts, failed retries, unanswered invitations and users still waiting for a remedy alongside K-04. Extend observation if a few cases dominate the result.
+
+These are product success measures; the exact calculation rules are in [SRS §4](SRS.md#4-logical-data-and-reporting).
 
 ## 4. Pilot scope
 
-**Must.** One project can receive feedback through a portal and deliver work through an internal workspace. It needs no integration with another application. The core covers the four roles, ticket handling, incident response, Agile planning, recovery, knowledge and reporting.
+**Must:** One-project pilot with requester portal, internal workspace, four roles, ticket handling, incident response, Agile planning, recovery, knowledge and reporting. No external application integration required.
 
-**Should.** Voice feedback, known issues, published guidance, filtered exports and defect reporting are optional for the pilot. The text and dashboard journeys work independently.
+**Should:** Voice feedback, known issues, published guidance, filtered exports and defect reporting. Core text intake and dashboards work without them.
 
-**Future.** Preserve a path to embedded feedback, approved application success signals and shared-dependency analysis. All three are deferred.
+**Future:** Embedded feedback SDK, approved application success signals and shared-dependency analysis; design for extension only.
 
 **Out of scope.** Multi-tenancy, billing, the full NIC administrative hierarchy, AI-assisted ticket intelligence, automatic translation, employee rankings, enterprise asset management and changing official deadlines. Replacing, migrating or integrating the [NIC Service Desk](https://servicedesk.nic.in/) requires a separate decision.
 
@@ -77,13 +86,18 @@ flowchart TD
     I --> J[Notify affected requesters]
 ```
 
-**Blocked task.** Ask each person to retry as soon as the remedy reaches them. Failure returns that person's ticket to the PM. Silence stays unverified. The team gets one delivery credit when the full intended audience has access.
+### How different requests finish
 
-**Suggestion.** Communicate acceptance, deferral or refusal with a reason. A backlog entry promises no release date. An internal task with no affected requester ends at delivery.
+| Request | Expected outcome |
+| --- | --- |
+| A user cannot complete a task | Ask each person to retry as soon as the remedy reaches them. Failure returns that person's ticket to the PM; silence stays unverified. The team receives one delivery credit when the full intended audience has access. |
+| A user suggests an improvement | Communicate acceptance, deferral or refusal with a reason. A backlog entry promises no release date. |
+| A user needs information | Provide a clear answer and explain the conclusion. |
+| The team creates internal maintenance work | Plan and deliver the work without requiring a customer report or recovery confirmation. |
 
 ## 6. Product requirements
 
-Each capability is **Must** unless marked **Should** or **Future**. The original identifiers link to the [Software Requirements Specification](SRS.md).
+Each capability is **Must** unless marked **Should** or **Future**. Detailed software requirements and acceptance mapping: [SRS](SRS.md#appendix-a-traceability).
 
 ### Projects and access
 
@@ -114,7 +128,9 @@ Each capability is **Must** unless marked **Should** or **Future**. The original
 
 ### Agile delivery
 
-The proposed Scrumban approach combines a sprint goal with continuous handling of urgent work. Sprint length and work-in-progress (WIP) limits remain configurable.
+The proposed approach is **Scrumban**: plan a sprint goal and a manageable amount of work, then use a Kanban board to track the actual work in progress. Urgent confirmed incidents can interrupt the plan without erasing what the team originally committed to.
+
+The sprint review should help the PM answer: What did we deliver? What was added after planning? What is blocked or carried forward, and why? Sprint length and work-in-progress (WIP) limits remain configurable.
 
 - **PR-19** The team can refine an ordered backlog, estimate work, split tasks and identify dependencies.
 - **PR-20** Each sprint has a goal, capacity and an original plan for comparison.
@@ -152,7 +168,7 @@ Review duplicate intake, incorrect grouping, hidden unmet demand and recurring i
 | Decision | Agreement needed | Proposed participants |
 | --- | --- | --- |
 | D-01 | Pilot project, intake route and relationship with the existing desk | HoD and PM |
-| D-02 | Eligible requester provisioning, sign-in methods and account recovery; the application uses Better Auth with PostgreSQL-backed sessions | HoD and identity owner |
+| D-02 | Eligible requester provisioning, sign-in methods and account recovery | HoD and identity owner |
 | D-03 | Severity, service targets, calendar, deadlines and escalation cover | PM, HoD and service owner |
 | D-04 | Sprint length, capacity, estimates, work limits and exceptions | PM and team |
 | D-05 | Verification eligibility, reminders, closure and reopening | PM and requesters |
@@ -174,6 +190,6 @@ Demonstrate these outcomes with the four roles before live use.
 - **AC-08** The PM can distinguish a suggestion, a repeat incident and an internal task.
 - **AC-09** The PM and HoD can reconcile sprint results using accessible views.
 
-Resolve applicable decisions and complete the required reviews before onboarding. After the observation period, record whether to continue, adjust or pause and why.
+Resolve pilot decisions and required reviews before onboarding. After the observation period, decide whether to continue, adjust or pause, with reasons.
 
 *Format references* — [Atlassian product requirements template](https://www.atlassian.com/software/confluence/templates/product-requirements) and [Aha! Agile PRD guidance](https://www.aha.io/roadmapping/guide/requirements-management/what-is-a-good-product-requirements-document-template).

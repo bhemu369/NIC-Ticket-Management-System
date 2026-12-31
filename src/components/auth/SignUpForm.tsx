@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button, InputField, PasswordField, SelectField } from "@/components/ui";
-import { USER_ROLES } from "@/config/constants";
+import { USER_ROLES } from "@/config/roles";
 import type { UserRole } from "@/types";
 
 interface SignUpFormProps {

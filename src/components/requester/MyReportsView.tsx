@@ -3,19 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { StatusBadge } from "@/components/ui";
-import type { StatusTone } from "@/components/ui";
-import type { TicketStatusKey } from "@/types";
+import { STATUS_TONE } from "./status";
+import type { TicketStatusKey } from "./types";
 import { REQUESTER_PROFILE, REQUESTER_TICKETS } from "./lib/mock-data";
 
 type FilterKey = "all" | Exclude<TicketStatusKey, "reopened">;
-
-const STATUS_TONE: Record<TicketStatusKey, StatusTone> = {
-	verify: "warning",
-	waiting: "info",
-	remedy: "neutral",
-	verified: "success",
-	reopened: "error",
-};
 
 const ROW_BG: Record<TicketStatusKey, string> = {
 	verify: "bg-light-warning-container/30 hover:bg-light-warning-container/50",

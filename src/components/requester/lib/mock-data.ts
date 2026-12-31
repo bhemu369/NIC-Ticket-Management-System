@@ -1,4 +1,4 @@
-import type { ActivityUpdate, KnownIssueItem, ReportTypeId, RequesterTicket } from "@/types";
+import type { ActivityUpdate, KnownIssueItem, ReportTypeId, RequesterTicket } from "../types";
 
 export const REQUESTER_PROFILE = {
 	name: "Maya Kulkarni",

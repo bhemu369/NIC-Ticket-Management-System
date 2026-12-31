@@ -3,20 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, StatusBadge } from "@/components/ui";
-import type { StatusTone } from "@/components/ui";
-import type { RequesterEvent, RequesterMessage, RequesterTicket, TicketStatusKey } from "@/types";
+import { STATUS_TONE } from "./status";
+import type { RequesterEvent, RequesterMessage, RequesterTicket, TicketStatusKey } from "./types";
 
 interface TicketDetailViewProps {
 	ticket: RequesterTicket;
 }
-
-const STATUS_TONE: Record<TicketStatusKey, StatusTone> = {
-	verify: "warning",
-	waiting: "info",
-	remedy: "neutral",
-	verified: "success",
-	reopened: "error",
-};
 
 export function TicketDetailView({ ticket }: TicketDetailViewProps) {
 	const [status, setStatus] = useState<TicketStatusKey>(ticket.status);

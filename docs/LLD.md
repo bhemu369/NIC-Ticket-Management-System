@@ -1,323 +1,319 @@
 # Project-Based Ticket Management System
 
-**Low-Level Design (LLD)** · NIC-PTM-LLD v0.2 · 30 December 2026 · Draft for engineering review
+**Low-Level Design (LLD)** · NIC-PTM-LLD v0.6 · 31 December 2026 · Draft for engineering review
 
-**Design baseline** — [PRD v0.2](PRD.md) · [SRS v0.2](SRS.md) · [HLD v0.2](HLD.md)
+**Inputs:** [SRS](SRS.md), [HLD](HLD.md), [ERD](ERD.md) · **Change:** Expanded implementation explanations, algorithms and examples; design decisions retained.
 
-[Interfaces](#1-internal-interfaces) · [Transactions](#2-command-execution) · [Intake](#3-access-and-intake) · [Triage](#4-triage-and-service-clocks) · [Sprints](#5-planning-and-delivery) · [Recovery](#6-release-and-recovery) · [Workers](#7-background-processing) · [Reports](#8-reporting-and-user-views) · [Checks](#9-verification-and-open-decisions)
+**Why this document exists:** The HLD identifies the components and the SRS specifies expected behavior. The LLD explains how engineers implement the parts where ordinary CRUD is not enough. For example, if a ticket is saved but the internet connection drops before the receipt arrives, how does a retry return that same ticket without creating a duplicate? Section 2 answers that question.
 
-**Purpose.** Define the units engineers can implement and test inside the [six HLD modules](HLD.md#4-module-ownership). Start with the shared command handler in §2, then use the section for the feature being built.
+Use this as an implementation reference for the component being developed. Each section identifies the related software requirements, the processing rules and important failure cases. Example names and values illustrate the design, not final HTTP contracts or additional requirements. No mandatory new folders, classes or frameworks are implied. API contracts, physical schema and acceptance requirements remain in their own documents.
 
-**Scope.** The SRS governs transitions, calculations and permissions. This document explains how to enforce them. Physical keys, tables and indexes belong in the ERD and schema. HTTP routes, payloads and status codes belong in the API specification. The [ORM decision](HLD.md#accepted-data-access-decision) is final. Implementation details below remain open for review.
+[Interfaces](#1-internal-interfaces) · [Transactions](#2-command-execution) · [Intake](#3-access-and-intake) · [Triage](#4-triage-and-service-clocks) · [Planning](#5-planning-and-delivery) · [Recovery](#6-release-and-recovery) · [Jobs](#7-background-processing) · [Reporting](#8-reporting-and-user-views) · [Checks](#9-verification-and-open-decisions)
 
 ## 1. Internal interfaces
 
-Keep the web and worker entry points thin. Both call the same application handlers. Each write handler loads authorized state, invokes a domain function and applies its decision in one transaction. Domain functions receive time and policy explicitly so tests can reproduce boundary cases.
+Keep route handlers and worker entry points thin. Call the owning business module; pass actor, project, clock and policy explicitly where needed. Use plain functions and shared transaction helpers. Introduce boundaries as implementation requires them, not in anticipation of features.
 
-| Module | Representative internal call | Returns or records |
-| --- | --- | --- |
-| Access and projects | `authorize(actor, scope, action, resource)` · `transferPM(project, successor)` | Permitted view or denial, reassigned obligations |
-| Tickets and conversations | `submit(attempt, draft)` · `decide(ticket, action)` · `post(thread, audience, message)` | Receipt, ticket transition or private message |
-| Incidents and priority | `suggestMatches(report, policy)` · `changeLink(report, incident, decision)` · `dueAt(receipt, calendar, allowance)` | Candidate evidence, reconciled links or due instant |
-| Planning and delivery | `admit(sprint, item)` · `start(item, capacity)` · `confirmAvailability(release, audience)` | Scope entry, work transition or coverage change |
-| Recovery and knowledge | `offer(caseRef, remedy)` · `respond(caseRef, outcome)` · `reviewRepeat(incident, priorFix)` | Private invitation, outcome or prevention action |
-| Reporting | `measure(scope, period, asOf, policy)` | Authorized figures, population, cut-off and revision |
+| Representative command | Responsibility |
+| --- | --- |
+| `authorize(actor, scope, action, resource)` | Current identity and access |
+| `submit(attempt, draft)`, `decide(ticket, action)` | Ticket receipt and decision |
+| `changeLink(report, incident, decision)` | Incident and case reconciliation |
+| `start(item)`, `admit(sprint, item)` | Capacity and sprint membership |
+| `confirmAvailability(release, audience)`, `respond(caseRef, outcome)` | Release and recovery |
+| `measure(scope, period, asOf, policy)` | Authorized measurement |
 
-These are abbreviated signatures. Every handler also receives server-established actor and scope. A handler coordinates across modules through their public functions. Only the owning module writes its state. Inject a clock, policy reader, repositories, transaction manager and private file adapter at the application boundary. Unit tests substitute a fixed clock and controlled records.
+Names are illustrative internal functions, not API endpoints or fixed signatures.
 
 ### Database access with Drizzle ORM
 
-The web application and worker share repositories built with `drizzle-orm` for PostgreSQL 17. Keep database clients and table mappings in the server-side data access layer. Return only authorized fields to callers. Domain functions work with business values and stay independent of Drizzle types.
-
-Use typed queries for routine reads and writes. For queries such as worker claims with `FOR UPDATE SKIP LOCKED` or reporting aggregations, use Drizzle's [parameterized SQL template](https://orm.drizzle.team/docs/sql) when needed. Bind input values as parameters and restrict dynamic sort columns to an approved list.
-
-**Proposed migration workflow.** Keep the reviewed PostgreSQL schema as the baseline. Use [Drizzle Kit custom migrations](https://orm.drizzle.team/docs/kit-custom-migrations) for versioned SQL changes, including trigger definitions. Update the TypeScript mappings in the same change. Apply migrations to an isolated PostgreSQL 17 database and run the schema checks and repository tests before release. Verify that composite foreign keys, partial indexes and triggers still enforce the intended rules.
+- Use the shared Node-compatible `@neondatabase/serverless` WebSocket pool and `drizzle-orm/neon-serverless` adapter for interactive transactions. Its configurable default is five connections per process; budget across replicas and close clients when a worker drains. Revisit pooling for request-scoped runtimes.
+- Next.js server code imports `@/lib/db` or `@/lib/storage` (server-only entry points). The Node worker and smoke tests use their corresponding `client.ts` modules directly. Return authorized business values, not unrestricted database rows; keep domain rules independent of Drizzle types.
+- Use typed queries and parameterized SQL for locks, queue claims and aggregations. Allowlist dynamic sort columns. Follow the [README migration workflow](../README.md#database-maintenance) and restricted [grants](../database/grants.sql); do not generate or push the physical schema from query-only mappings.
+- Better Auth is planned, not deployed. Migrate its identity/session tables separately in a dedicated auth schema with web identity access. Map verified issuer/subject to `ptm.account(issuer, subject_ref)`, not the Better Auth credential account table. Derive current project permissions from domain records.
 
 ### Shared command contract
 
-```ts
-type Command<T> = Readonly<{
-  attempt: string
-  expectedRevision?: number
-  input: T
-}>
+A *command* is a requested business change, such as submitting a report or starting a work item. An identical retry must not produce a second successful change. A stale decision must not overwrite a newer one.
 
-type Result<T> =
-  | { kind: "applied" | "replayed", value: T }
-  | { kind: "invalid", fields: readonly string[] }
-  | { kind: "rejected", reason: string }
-  | { kind: "unavailable" | "conflict" | "reconcile" | "retryLater" }
-```
+| Input | Purpose |
+| --- | --- |
+| `attempt` | A UUID identifying one intentional write. Preserve it if the result is uncertain; generate a new one for a new action. |
+| `input` | Validated business input. Compare its fingerprint to the saved receipt on retry. |
+| `expectedRevision` | The revision the caller saw before deciding. Required for decisions based on displayed mutable state. A new creation need not have a previous revision. |
+| Server-established actor and scope | Current authenticated actor, permitted project or division scope and operation; never trust a caller's claimed privileges. |
 
-- `attempt` identifies one intentional operation. Keep it through interruption. A deliberate new action receives a new value.
-- `expectedRevision` is required for decisions based on a previously displayed state. Create operations can omit it. Additional affected records are checked again under the same transaction.
-- `unavailable` conceals missing and inaccessible private resources. `conflict` asks an authorized caller to refresh. `reconcile` means the caller must check a possibly committed result before retrying. `retryLater` indicates a known temporary failure with no commit. Only authorized callers receive field errors or safe rejection reasons such as a work-in-progress (WIP) limit.
+The command returns a domain result, not an HTTP status code. The API specification will define external representations.
+
+| Result | Meaning |
+| --- | --- |
+| Applied / Replayed | Confirmed committed result or original authorized receipt. |
+| Invalid / Rejected | Safe field errors or permitted business-rule explanation. |
+| Unavailable | Missing or inaccessible private resource, indistinguishable to caller. |
+| Conflict | Refresh stale revision or conflicting attempt input. |
+| Reconcile / Retry later | Unknown commit: reconcile first. Known temporary rollback: retry within budget. |
 
 ## 2. Command execution
 
-Use a PostgreSQL driver that supports [interactive Drizzle transactions](https://orm.drizzle.team/docs/transactions). The command handler wraps each execution in `db.transaction` and passes the callback's `tx` handle to every participating repository. Use `tx` for the lock, access recheck, writes, history, receipt and outbox. A repository that uses a separate connection here could commit part of a failed command.
+### 2.1 Transaction and concurrency model
 
-For the pilot, serialize short business writes within each project. Acquire the project write lock first, then read mutable state in a fresh statement under PostgreSQL Read Committed. All writers, including scheduled decisions, follow the same convention. Guard division-wide operations such as project creation separately. When both scopes are necessary, take the division first and project locks in stable identifier order.
+A transaction makes the related writes succeed or fail together. For example, a ticket must not exist without its triage obligation and receipt if the command fails halfway through.
+
+Use one short PostgreSQL Read Committed transaction per command. Pass the Drizzle transaction handle to every participating query; never write through a separate connection inside that operation. This is particularly important for project transfer, incident regrouping and capacity checks that modify or read several records before deciding.
+
+### 2.2 Execution algorithm
 
 ```text
-execute(actor, scope, operation, command)
-  verify session and establish permitted scope
-  begin transaction
-    lock the affected scope
-    refresh access and check permission to inspect this operation
-    find prior result by actor, scope, operation and attempt
-    if found, check matching input, end transaction and return permitted receipt
-    authorize the new action against current state
-    compare expected revision and evaluate the domain rules
-    apply changes and append history, obligations and pending jobs
-    save the attempt result in the same transaction
-  commit
-  return the authorized result
+verify session and permitted scope
+begin transaction
+  acquire locks for affected scope
+  reload current state and access
+  find receipt by actor, scope, operation and attempt
+  if receipt exists:
+    verify permission to see the prior result
+    reject changed input; otherwise use the original result
+  else:
+    authorize the action
+    compare expected revision and evaluate business rules
+    save changes, history, obligations and outbox jobs
+    save receipt with input fingerprint and result reference
+commit
+return confirmed, authorized result
 ```
 
-Record actor, time, project, reference, change and required reason in restricted history. Use a new entry for corrections. Apply holds before any retention action. Exclude private content from operational logs.
+- Serialize business writes by project; read mutable state in a fresh statement after taking the lock. Division-wide operations take the division lock first, then project locks in stable ID order. Scheduled writes follow the same order. Consistent lock order avoids competing operations acquiring the same resources in opposite order.
+- Scope receipts by actor, scope, operation and attempt; verify matching input and current access before replay. Check replay before revision to handle a lost acknowledgment.
+- Roll back the whole operation on failure. Retry known transient rollbacks within a bounded budget using the same attempt and fresh authorization; reconcile uncertain commits first.
+- Record actor, time, scope, reference, change and required reason. Append corrections. Check holds before retention actions. Keep remote calls, uploads and long report calculations outside the lock. Exclude private content from diagnostics. Measure lock waits before narrowing lock scope.
 
-Replaying an accepted action returns its original reference after a fresh access check. A changed input under the same attempt is a conflict. Check replay before checking the old revision, otherwise a lost response could make a successful write appear stale.
+### 2.3 Example: retry after an interrupted submission
 
-Reject invalid changes as a unit. Never return success before commit. Roll back on any failed write. Retry a known transient rollback only within a bounded budget using the same attempt and fresh authorization. If commit status is unknown, reconcile first. Keep file transfers, remote calls and full report calculations outside the lock.
+```mermaid
+sequenceDiagram
+    participant U as Requester
+    participant W as Command handler
+    participant D as Database
+    U->>W: Submit with attempt A
+    W->>D: Commit ticket and receipt A
+    D-->>W: Committed
+    Note over U,W: Response is lost
+    U->>W: Retry with attempt A
+    W->>D: Check access and matching receipt A
+    D-->>W: Original result reference
+    W-->>U: Same ticket receipt
+```
 
-**Contention risk.** Unrelated writes in a busy project can queue behind each other. Measure lock wait separately from request latency under V-21. Narrow the lock scope only after proving the same cross-record invariants with concurrency tests.
+| Situation | Handler result |
+| --- | --- |
+| Same attempt, same input, access still valid | Return the original reference. Do not insert another ticket or notice. |
+| Same attempt, changed input | Conflict; require a new intentional attempt if appropriate. |
+| Different attempt, same text | A deliberate second report is allowed. |
+| Database write failed and rolled back | Retry within a bounded budget; no partial records should exist. |
+| Commit is uncertain | Look up the receipt before deciding whether to execute again. |
+| Access revoked since original write | Recheck access; do not expose the previous result. |
 
 ## 3. Access and intake
 
-### 3.1 Access and ownership
+[Access and project rules](SRS.md#31-sign-in-and-project-ownership) · [Intake and communication](SRS.md#32-report-submission)
 
-[Source rules](SRS.md#22-role-boundaries) · IAM-01–04, PRJ-01–06
+### 3.1 Authorization and project management
 
-Resolve the current user from the application-managed Better Auth session stored in PostgreSQL through Drizzle. A sign-in failure uses the approved account recovery route. Derive permissions from project membership, selected workspace, relationship to the record and audience. Scope reads before filtering, counting or pagination. Use a separate personal view even when the requester is a staff member. Clear session access on sign-out and discard stale view data on project or workspace changes.
+- **Authorization:** Verify the session, project status appropriate to the action, current role, resource relationship and audience. Scope reads before filtering, counting or paging. Staff use the personal view for their own submissions.
+- **PM transfer / archival:** Lock the project; verify HoD authority and successor eligibility. Change ownership, permissions and pending decisions together without changing authorship. Pause new work and alert the HoD during a vacancy. Reassign orphaned work to the PM, recheck queued recipients, and reject archival if unresolved work lacks an accountable handover. Late replies stay attached to the original case.
 
-- **Project setup.** Validate code uniqueness, required fields and project manager (PM) eligibility. Permit intake only for an active project with exactly one eligible PM. A vacancy pauses new work and alerts the Head of Division (HoD).
-- **PM transfer.** Verify HoD authority, lock the project, verify the successor, replace management rights and move open decisions, reviews, risks and follow-ups together. Preserve original authorship. Re-evaluate queued recipients.
-- **Membership and archival.** Reject duplicate membership. Return orphaned assignments to the PM on removal. Before archival, find unresolved tickets, work and follow-ups lacking a valid handover. Reject the change if any remain. Route a late reply through the original case without granting access to another project.
+### 3.2 Report submission
 
-### 3.2 Submission and evidence
+1. Select the sole eligible project when possible. Keep safe English text in a requester-scoped draft. Show sensitive-data warnings and upload limits before submission.
+2. Validate report type, eligibility and nonblank text or a permitted, validated recording. An unvalidated recording cannot satisfy the description requirement.
+3. Use §2 to create the ticket with its stable reference and receipt time, PM triage obligation and notice job in the same transaction.
+4. Return the committed receipt and next step. Preserve safe drafts after an uncertain result and reconcile using the original attempt. Failure of an optional attachment does not require ticket resubmission.
 
-[Source rules](SRS.md#32-report-submission) · IN-01–06, COM-01–05
+### 3.3 Evidence and communication
 
-1. The portal selects the sole eligible project when possible. Preserve English text in a safe, requester-scoped draft. Show sensitive-data warnings and upload limits before submission.
-2. Validate the type and either nonblank text or a permitted, validated recording. If audio is disabled or fails, preserve the text option. Never accept an empty report because a recording is still pending.
-3. Run `submit` through the command handler. Create the stable reference, original receipt time, New ticket, PM triage action and pending notice together. A lost response uses the same attempt.
-4. Store optional files in the private `ticket-evidence` bucket under server-generated keys, with quarantine and released objects in the same bucket. Bind each validated result to its uploader, intended audience and exact file version in PostgreSQL. Replacing a file invalidates any pending result for the previous version. Recheck authorization on attachment and retrieval. A rejected optional file can be added later without resubmission.
+Use the shared server-side S3 adapter with path-style addressing and branch-scoped credentials. Each uploaded version has an immutable server-generated object key; never use a caller-provided filename as the storage key. Metadata and file state belong to PostgreSQL; bytes belong to the private bucket.
 
-Use separate operations for internal notes and requester replies. Display the audience before sending. A staff note cannot be republished by switching its audience. Expand PM-approved shared updates into individual private messages. Validate each watcher and mention against current access.
+| Operation | Processing rule |
+| --- | --- |
+| Upload | Create pending evidence metadata and store the object privately. |
+| Validate | Inspect the exact object version. Bind the result to uploader, intended audience and object key. |
+| Replace | Use a new object key. Do not let a prior validation result authorize replacement bytes. |
+| Attach / retrieve | Recheck permission, audience and clean validation state. A failed optional file can be supplied later. |
+
+Use separate operations for staff notes and requester replies. Display the audience before posting. Expand approved shared updates into separate private posts; check each mention or watcher against current access. Do not convert an existing internal note into a requester message by changing its audience.
 
 ## 4. Triage and service clocks
 
-### 4.1 Ticket decisions and incident links
+[Ticket lifecycle](SRS.md#33-ticket-lifecycle) · [Incident and priority rules](SRS.md#35-incident-grouping-and-priority)
 
-[Ticket rules](SRS.md#33-ticket-lifecycle) · [Incident rules](SRS.md#35-incident-grouping-and-priority) · TKT-01–08, INC-01–06, PRI-01–06
+### 4.1 Ticket decisions
 
-`decide` looks up the allowed source states for the requested action in SRS §3.3. Reject unlisted transitions. Collect the required reason and requester-visible next step. Resolve or withdraw any outstanding question before a final disposition.
+Validate transitions against the SRS table. Save the previous actionable state with each clarification question and restore it when answered, not on unrelated comments. Acceptance creates or links work atomically; deferral creates a dated review obligation. Check the first-offer boundary for exclusions. Send blocked-task remedies through §6.
 
-| Operation | Implementation detail |
-| --- | --- |
-| Ask and reply | Save the previous actionable state against the question. Restore it only when that clarification is answered. A comment alone leaves state unchanged. |
-| Accept or defer | Atomically create or link work on acceptance. A deferral records a review point and an obligation that becomes due. |
-| Decline, redirect or withdraw | Check the first-offer boundary. Close only that report with its exclusion reason. Do not forward private content. |
-| Answer or reopen | A remedy for a blocked task enters the offer flow. Conclude information requests and suggestions with an explanation. A reopening request awaits PM review. An explicit failed retry reopens directly. |
+### 4.2 Incident linking and corrections
 
-**Matching.** Under the proposed policy, suggest an exact nonblank error reference, or matching module and version inside the configured window. Without a window, use only the error reference. Restrict candidates to the same project and show the matching evidence. The PM decides each link.
+Query candidate matches within the same project only using the proposed matching policy in the SRS. Show the evidence supporting each candidate to the PM. A suggested match does not change the ticket.
 
-**Regrouping.** Before changing a link, capture the affected reports and cases. Rebuild memberships for the old and new incident using requester and affected task. Count distinct people per incident independently of case count. Preserve original receipts and each person's own outcome evidence. If an outcome cannot be attributed safely, retain its history and flag the case for PM review. Give every separated report a next action. Record the reason and mark affected published figures for revision.
+For a PM-confirmed link or reversal:
 
-### 4.2 Priority and time
+1. Acquire the project lock and read the original link and affected cases.
+2. Close the earlier link, if one exists, and create the approved association, recording the reason.
+3. Reconcile the affected cases by requester and task. Preserve original receipt times and attributable outcomes; do not move another person's recovery evidence.
+4. Give separated reports their own next actions. Flag ambiguous historical outcomes for PM review and mark affected published periods for a labelled revision.
 
-Return a priority suggestion with the impact, essential task, workaround and deadline facts used. Missing facts trigger review. Only the PM confirms or overrides priority. Re-evaluate affected work when a deadline changes, preserving earlier misses. A reassignment request leaves the current owner responsible until accepted. Reassignment, waiting and grouping never restart a service clock.
+**Example:** Two reports from the same requester describe the same blocked task. They can belong to the same recovery case while both tickets remain distinct. A different requester has a different case even when their reports share the incident and work item.
 
-For the proposed service clock, iterate approved working intervals in the project time zone, excluding holidays. Begin each interval at the later of its opening and the original receipt. Consume the remaining allowance across intervals until it fits. Return the calculated instant. With no applicable policy, return *Not configured*.
+### 4.3 Priority and service deadlines
 
-**Boundary example.** A two-hour allowance starting at 16:00 on a 09:00–17:00 calendar leaves one hour for the next working day. The target is 10:00. A response clock stops on a substantive reply. A resolution clock stops on a remedy offer or communicated final decision. For deadline protection, compare the qualifying response or escalation strictly before the official cut-off. An event exactly at the cut-off misses it. Escalation changes the decision owner without advancing the delivery stage.
+Return a priority suggestion with the impact, criticality, workaround and deadline facts used. Missing facts trigger review; the PM confirms or overrides the suggestion. Re-evaluate affected issues when inputs change.
+
+**Service deadline calculation:** Use the policy version, project time zone and original receipt time.
+
+1. If no applicable service policy exists, return Not configured.
+2. Iterate approved local working intervals at or after receipt, excluding holidays.
+3. For the first applicable interval, start at the later of its opening time and the receipt.
+4. Consume the target allowance during that interval. Carry any remaining allowance to the next working interval.
+5. When the allowance is exhausted, return the calculated due instant.
+
+**Example (V-09):** With a two-hour response allowance and working hours 09:00–17:00, a report received Monday at 16:00 consumes one hour on Monday and the remaining hour on the next working day. If Tuesday is a working day, the due time is Tuesday 10:00; a holiday moves the remainder to the next working day.
+
+Keep previous misses after deadline changes. Compare qualifying protection events strictly before the official cut-off; an event exactly at the cut-off is late. Apply the response and resolution stop conditions in the SRS. Escalation changes decision ownership, not work stage.
 
 ## 5. Planning and delivery
 
-[Planning rules](SRS.md#36-backlog-sprints-and-board) · [Work rules](SRS.md#37-work-item-lifecycle-and-release) · PLN-01–08, BRD-01–04, WRK-01–08
+[Planning and board rules](SRS.md#36-backlog-sprints-and-board) · [Work lifecycle](SRS.md#37-work-item-lifecycle-and-release)
 
-### 5.1 Sprint and dependency checks
+### 5.1 Dependencies and sprint accounting
 
-- For a proposed dependency where A needs B, reject A equal to B. Follow B's prerequisites with a visited set. If A is reachable, reject the cycle. Repeat the check inside the write transaction.
-- Validate the sprint goal, dates, capacity units and selection. Require an owner and expected outcome for routine items. Reject membership in a second active sprint. Preserve missing estimates as unknown.
-- Freeze the original selection and estimates at sprint start. For later additions, retain the first admission estimate. Re-entry cannot earn a second allocation. Expediting an existing planned item preserves its classification. Between sprints, record project flow only.
-- At close, record the goal result, explanation and owned improvement. Preserve scope changes and outcome categories. Returning unfinished work to planning preserves its current stage, blockers and first start.
+- **Dependencies:** Before adding A → B (A needs B), reject self-links and traverse B's prerequisites with a visited set. Reject if A is reachable. Repeat within the write transaction. For example, if A already depends on B and B depends on C, adding C → A would create a cycle and must be rejected.
+- **Sprint baseline:** Validate goal, dates, capacity, owner, outcome and active membership. Snapshot selected items and estimates at start; additions retain first-admission estimates. Re-entry cannot multiply points. Preserve unknown estimates, original classifications and first start through escalation, carry-over and rework. Close with recorded result and improvement; keep historical scope.
 
-### 5.2 Competing starts
+### 5.2 Concurrent work starts
 
-All UI actions use the same `start` handler. Check the Ready stage, eligible assignee, dependencies and blockers. Then count every started unfinished project item, including those hidden by filters, blocked, in review or awaiting delivery. The capacity decision and the start share the project lock. A routine start requires the current count to be strictly below the approved limit.
+A check in the browser is not enough to enforce a WIP limit. Two team members may both see one free slot and click Start before either refreshes.
+
+Under the project lock, reload the work item and current capacity. Verify Ready stage, assignment, prerequisites and blockers. Count all started unfinished work, not just items displayed in the current board filter or sprint. A routine start succeeds only when capacity remains.
 
 ```mermaid
 sequenceDiagram
     participant A as Member A
     participant B as Member B
-    participant P as Planning handler
-    participant D as Database
-    A->>P: Start item X
-    P->>D: Lock project and check capacity
-    B->>P: Start item Y
-    P->>D: Wait for the same project lock
-    D-->>P: One slot available to A
-    P->>D: Commit X and release lock
-    P-->>A: Start confirmed
-    D-->>P: Grant B the lock
-    P->>D: Recount current WIP
-    D-->>P: Limit reached
-    P-->>B: Explain denial and refresh
+    participant H as Server handler
+    participant D as PostgreSQL
+    A->>H: Start X
+    H->>D: Lock project and check capacity
+    B->>H: Start Y
+    H->>D: Wait for same project lock
+    D-->>H: Last slot available for X
+    H->>D: Commit X and release lock
+    H-->>A: Start confirmed
+    D-->>H: Lock acquired for Y
+    H->>D: Recount current WIP
+    D-->>H: No routine slot
+    H-->>B: Deny start, explain limit
 ```
 
-At capacity, require an explicit PM-approved exception for this confirmed P1 item, including owner, reason and impact on commitments. Reducing the limit cannot evict work. Only the first successful start sets the start time. On denial, release the lock without changing the item or its revision.
+At capacity, require an explicit PM-approved confirmed P1 exception with owner, reason and impact. Set first start only once. A denied command does not change revision or stage.
 
 ### 5.3 Review and terminal stages
 
-`advance` checks open blockers before any forward move. Each blocker retains its cause, owner, next action and time interval. Allow authorized rejection, reassignment and cancellation while blocked. Rejection returns evidenced work to In progress with the PM's reason. Acceptance normally enters Awaiting delivery. An immediately usable internal result can finish at acceptance.
-
-Cancellation removes unfinished work from WIP without earning delivery credit. Require a reason and next steps for linked tickets. Never mutate a Delivered or Cancelled stage to restart work. Create linked follow-up work instead.
+Apply the SRS transition table and open-blocker check to every entry point. Rejection returns the item to In progress with PM feedback, preserving age and history. Delivered and Cancelled are terminal; create linked follow-up work, not a reset.
 
 ## 6. Release and recovery
 
-[Release rules](SRS.md#37-work-item-lifecycle-and-release) · [Recovery rules](SRS.md#38-recovery-and-learning) · REL-01–03, REC-01–07, KNW-01–03
+[Release rules](SRS.md#37-work-item-lifecycle-and-release) · [Recovery and learning](SRS.md#38-recovery-and-learning)
 
-### 6.1 Coverage and invitations
+### 6.1 Release availability
 
-`confirmAvailability` validates PM authority, review evidence, agreed audience, release reference where applicable and the actual availability time. Reject future availability. Use the following pure function for a release with an explicit audience. Its inputs contain stable audience identifiers, never contact details.
+Validate PM approval, review evidence, applicable release reference, agreed audience and non-future availability. For an explicit audience:
 
-```ts
-function extendCoverage(
-  intended: ReadonlySet<string>,
-  available: ReadonlySet<string>,
-  confirmed: ReadonlySet<string>
-) {
-  const next = new Set(available)
-  for (const id of next) {
-    if (!intended.has(id)) throw new RangeError("Reconcile prior audience")
-  }
-  const added: string[] = []
-  for (const id of confirmed) {
-    if (!intended.has(id)) throw new RangeError("Outside release audience")
-    if (!next.has(id)) added.push(id)
-    next.add(id)
-  }
-  const complete = intended.size > 0 && [...intended].every(id => next.has(id))
-  return { next, added, complete }
-}
-```
+1. Read the intended participants and all prior availability confirmations under the project lock.
+2. Reject availability records for participants outside the agreed audience. Reconcile audience changes before counting coverage.
+3. Merge new confirmations into those already recorded. Mark delivery complete only once, when the nonempty intended audience is fully covered. Validate completeness of non-enumerated audiences separately.
+4. Create follow-ups for newly covered eligible cases, and reconcile all covered but unserved cases, including later links. Enforce invitation uniqueness per case and remedy version.
 
-Treat a mismatched audience as a conflict and reconcile it before continuing. Persist the updated coverage with the release history. Record delivery once when the full agreed audience has access. Repeated confirmations preserve the original credit and invitation records. Use newly covered participants for immediate follow-up, then reconcile all covered but unserved eligible cases to catch later links or interrupted communication.
+| Example: eight eligible people, one case each | Availability | Delivery status | Eligible retry invitations |
+| --- | --- | --- | --- |
+| No availability confirmed | 0 of 8 | Awaiting delivery | 0 |
+| First release reaches three | 3 of 8 | Awaiting delivery | Up to 3 |
+| Same confirmation retried | 3 of 8 | Awaiting delivery | No duplicate invitation |
+| Remaining five receive access | 8 of 8 | Delivered once | Up to 5 additional invitations |
 
-### 6.2 Private offers and replies
+Sending or receiving replies later does not increase delivery credit. The actual remedy offer still requires the private communication step below.
 
-The proposed offer boundary is publication of approved retry instructions in the requester's private conversation. Check current eligibility, availability for this person and whether this case has already received this remedy version. A direct PM remedy can qualify without a software release.
+### 6.2 Private remedy offers and outcomes
 
-```mermaid
-flowchart TD
-    A["Eligible case and available remedy"] --> B{"Private instructions published?"}
-    B -->|No| C["Keep communication pending"]
-    B -->|Yes| D["Record offer and preserve first offer time"]
-    D --> E{"Explicit reply?"}
-    E -->|Success| F["Verify the case and close linked duplicates"]
-    E -->|Failure| G["Record failure and reopen this ticket"]
-    E -->|No| H["Keep recovery unverified"]
-    G --> I["Create PM follow-up"]
-    I -->|Further remedy| A
-```
+Under the proposed communication boundary, commit publication of approved private retry instructions, offer, case update and retry obligation in one transaction. The first offer is the first published instructions, not an alert. Check eligibility and remedy availability; direct PM answers may qualify. Preserve the first offer and last explicit failure across further offers.
 
-Commit the private message, offer, case change and retry action together. A notification is secondary. A new offer can invite another retry while retaining the first offer time and the last explicit failure for measurement. A rating, read receipt or administrative closure cannot establish success.
+When a requester responds, match the requester, recovery case and applicable offer before accepting the explicit response once.
 
-`respond` checks the requester, case and applicable offer. Apply an explicit outcome once, retaining earlier attempts. A failure affects only the responding ticket and its case. A separate requester appeal to reopen a closed report requires a PM decision. Success applies to duplicate reports of the same case. An accepted reopening ends current verification until success is reconfirmed. Requester replies leave delivery credit unchanged.
+| Response | Processing |
+| --- | --- |
+| Success | Record verification for this case and reflect it on its duplicate reports only. |
+| Failure | Record the failed retry and reopen the responding ticket for PM attention. |
+| No response | Keep the case unverified; approved reminder or closure rules may apply. |
+| Accepted reopening request | End current verification until reconfirmed. |
 
-**Learning.** Search internal remedies through authorized views. A repeat requires the same confirmed cause and a past delivered remedy. Keep the prevention decision, owner and next review. Publishing guidance creates a reviewed copy without private evidence. Withdrawal removes requester access while retaining internal history.
+Neither success nor failure changes delivery credit. Preserve prior events for historical measurements.
+
+### 6.3 Repeat-incident review
+
+Keep repeat-review references to delivered remedies for the same confirmed cause, with an owned prevention decision. Publish only a reviewed text copy; withdrawal retains internal history.
 
 ## 7. Background processing
 
-[Failure handling](HLD.md#failure-handling) · COM-02–05, NFR-02–04, NFR-09–10, NFR-12
+[Communication requirements](SRS.md#34-communication) · [HLD failure handling](HLD.md#failure-handling)
 
-The business transaction writes a durable outbox entry describing the task. Store references to protected records in the job. Resolve permitted content only during processing. The action queue reads current obligations directly, so a failed alert cannot hide an outstanding decision.
+The planned worker will process tasks recorded in the database outbox. These jobs persist across restarts and contain references, not private payloads. Action queues read current obligations independently of alerts. This component will be introduced only when background processing is implemented.
 
-1. **Claim.** Select due jobs in a short transaction. Skip locked jobs only for queue claims. Record a time-limited lease and claim identifier, then release the transaction.
-2. **Prepare.** Check that the obligation is still relevant. Do file inspection outside any business lock. Set aside invalid evidence. Recheck the exact version before publishing a result.
-3. **Apply.** Enter the normal command path. Verify that the worker still owns the claim. Re-evaluate current audience and access. Suppress stale work. Make each in-app notice unique to its source event, recipient and notice purpose. Save the visible effect and completion together.
-4. **Recover.** Reclaim expired leases. Retry transient failures with bounded backoff. Surface exhausted jobs for authorized review. Reprocessing uses the original event identity. Never retry an obsolete authorization decision.
+A lease is a time-limited claim on a job. It allows one worker to process the job without permanently losing it if that process stops unexpectedly.
 
-A scheduled sweep finds overdue reviews, missed clock checks and outstanding communication after downtime. Derive due times from the business event, independent of worker start time. Reminders and administrative closure require approved rules. Until then, keep automatic closure off.
+1. **Claim:** In a short transaction select due jobs using `FOR UPDATE SKIP LOCKED` (queue claims only). Assign a time-limited lease and claim ID.
+2. **Prepare:** Check relevance; perform external work such as file inspection outside the business lock.
+3. **Apply:** Use §2. Recheck claim ownership, current permissions, audience and exact object version. Suppress stale work. Commit the visible effect and job completion together. Deduplicate notices by event, recipient and purpose.
+4. **Recover:** Reclaim expired leases, retry transient failures with bounded backoff and surface exhausted jobs for authorized review. Keep original event identity; never reuse stale authorization.
+
+If a worker stops after claiming a job but before applying it, the lease expires and the job becomes eligible for another claim. If the notice was already committed, the unique event/recipient/purpose combination prevents a second visible notice.
+
+Scheduled sweeps find missed clock checks, reviews and pending communications after downtime. Derive due times from business events rather than process start. Respect approved reminder and closure policy; automatic closure remains off until approved.
 
 ## 8. Reporting and user views
 
-[Reporting rules](SRS.md#4-logical-data-and-reporting) · RPT-01–04, MET-01–16
+[Metric definitions](SRS.md#4-logical-data-and-reporting)
 
-### 8.1 Historical results
+### 8.1 Reporting calculations
 
-`measure` takes a permitted scope, period, observation instant and policy version. Read a consistent snapshot. Filter by project and period before aggregating. Count demand by report, impact by person per incident and delivery by top-level item. Use the project's time zone and stable event order to break ties. Record the source revision and the latest included event so delayed updates can be identified.
+- Read a consistent authorized snapshot by scope, period, policy and as-of time. Use project time zone and stable event order. Preserve population, numerator, source revision and latest included event.
+- For recovery, choose one row per eligible case by first-offer period. Reconstruct its outcome through its own observation boundary **inclusively**; separate incomplete and unoffered cases. Count qualifying failure or reopening once per case, even after later success. Later replies affect live state; reasoned corrections create labelled revisions, not overwritten publications.
+- For sprint metrics, reconstruct scope from recorded changes using original and first-admission estimates. Count distinct delivered top-level items; retain removals in original commitment. For blocked time, clip intervals to report period and item lifetime, sort by start and merge overlaps per item before summing.
+**Why event times matter:** A recovery report published on a seven-day observation boundary must reflect the outcome then, even if the requester replies on day nine. Reconstruct the historical state from events instead of reading only the latest mutable status. The [SRS worked examples](SRS.md#42-service-measures) explain the expected metric results.
 
-- **Recovery.** Select eligible cases by first offer. Keep unoffered cases and incomplete windows visible separately. Under the proposed convention, the window ends at the same local time seven calendar days later. Apply events through that instant inclusively. Count unanswered cases in the completed population. Count a failed retry or approved reopening once per case, even after later success.
-- **Corrections.** A later response changes live state. A reasoned grouping or eligibility correction creates a labelled revision for affected periods and preserves the prior publication. Restrict every historical view using current permission.
-- **Sprint results.** Reconstruct the scope at each event, retaining the original plan and additions separately. Count distinct delivered top-level work only once. Exclude cancellations and subtask credit. Preserve removals in the original commitment denominator.
-- **Flow.** Clip blocker intervals to the report period and the item's lifetime. Merge overlaps per item before summing. Compute cycle time from the original start, including blocked and release waits.
+### 8.2 Shared views
 
-For recovery, take one row per eligible case after restricting the first-offer period. Each row represents the outcome at its own observation boundary. The reopening flag records whether a qualifying event ever occurred inside the window. Keep the population and numerator together.
+- Share the authorized board/list query and command path. Show missing data using SRS conventions; recheck export preparation and retrieval permissions. On conflict refresh affected data, retain safe draft and focus an accessible explanation.
 
-```ts
-type CaseWindow = Readonly<{
-  boundary: number
-  verifiedAtBoundary: boolean
-  reopenedWithinWindow: boolean
-}>
+### Client state and requests
 
-function recoveryCounts(cases: readonly CaseWindow[], asOf: number) {
-  const complete = cases.filter(c => c.boundary <= asOf)
-  return {
-    denominator: complete.length,
-    verified: complete.filter(c => c.verifiedAtBoundary).length,
-    reopened: complete.filter(c => c.reopenedWithinWindow).length,
-    pending: cases.length - complete.length
-  }
-}
-```
+Redux Toolkit is for client state shared across components, not a second authoritative copy of the database. Axios handles interactive HTTP requests; server-rendered components access authorized services directly.
 
-The blocker helper receives intervals already clipped to the reporting window, in milliseconds. Touching intervals can merge without changing elapsed duration.
+For example, a project filter may be shared by the board and task list through Redux Toolkit. A field in a single form can remain component-local. If the user changes projects while a previous request is in flight, ignore the old response even if it arrives later.
 
-```ts
-function blockedMs(intervals: ReadonlyArray<readonly [number, number]>) {
-  let total = 0
-  let coveredUntil = -Infinity
-  for (const [start, end] of [...intervals].sort((a, b) => a[0] - b[0])) {
-    if (end <= start) continue
-    total += Math.max(0, end - Math.max(start, coveredUntil))
-    coveredUntil = Math.max(coveredUntil, end)
-  }
-  return total
-}
-```
-
-### 8.2 Read models and interactions
-
-Use one authorized query for board and list. Pass only the fields needed for the active view to the browser. Apply the same commands for keyboard controls and dragging. On a conflict, refresh the affected view, retain safe draft input and move focus to an accessible explanation.
-
-Distinguish zero, no history, missing configuration and unavailable data. Attach counts, units, scope, time zone and as-of time to results. Use N/A for a zero denominator. Recheck access when preparing and retrieving an export. Shared summaries omit evidence and private conversations. The HoD sees permitted division totals without cross-project identity matching.
+- Create a [Redux Toolkit](https://redux.js.org/usage/nextjs) store per rendered workspace with a Client Component provider; never share server stores across requests. Share filters and pending UI state. Keep simple form state local; exclude passwords, tokens, evidence bytes and private messages from Redux actions, persistence and logs.
+- Use a same-origin [Axios](https://axios-http.com/docs/instance) client with bounded timeout and cancellation signals for superseded reads. Server Components call services directly. Route Handlers verify session, mutation origin and authorization.
+- Clear scoped state on sign-out, access loss or scope change; cancel requests and discard late results from the previous context. Never automatically replay a mutation from an interceptor. Reconcile an uncertain write using the same attempt before retrying; display receipts only after confirmation.
 
 ## 9. Verification and open decisions
 
-### Review cases
+These implementation checks supplement the [SRS acceptance tests](SRS.md#6-verification). They are pending.
 
-The [SRS acceptance checks](SRS.md#6-verification) remain authoritative. These are implementation checks to run when the system exists.
+| Engineering test | Expected result |
+| --- | --- |
+| Force outbox insertion failure | No ticket, history, obligation or receipt survives. Retry saves one complete submission. |
+| Lose response after commit | Same attempt returns original receipt; another intentional attempt creates a new ticket. |
+| Race starts for one WIP slot | At most one routine start commits. |
+| Revoke access while notice or download is pending | No protected content is returned; previous rights are not restored. |
+| Switch workspaces during an Axios read; render concurrent users | Late results cannot enter the new context; Redux stores remain isolated. |
+| Repeat partial release and measure at boundary | No repeated credit/invitations; late outcomes preserve prior measurement. |
 
-| Focus | Expected evidence | SRS |
-| --- | --- | --- |
-| Access and history | A replaced PM loses management rights on the next request. A pending notice cannot restore it. Audit authorship survives. | V-01, V-02, V-06, V-18 |
-| Intake and decisions | Replay one interrupted submission, then submit deliberately again. Expect two references. Clarification restores the prior state. | V-03, V-04 |
-| Transaction rollback | Force the outbox insert to fail during submission. Verify that no ticket, history, triage action or receipt survives. Retry the same attempt and expect one complete submission. | V-03 |
-| Optional features and independence | Verify enabled and disabled paths. Complete core intake without any project integration. | V-05, V-23 |
-| Grouping and learning | Reversing an incorrect link preserves all reports. A duplicate alone cannot establish recurrence. | V-07, V-16 |
-| Capacity and clocks | Race two routine starts for one slot. Admit one. Exercise a PM-approved P1 exception separately. Check the strict cut-off. | V-08, V-09, V-19 |
-| Planning and flow | Reject cycles. Deliver 48 planned and 6 added points against 60 original points. Expect velocity of 54 points and 80% predictability. Overlapping 10:00–12:00 and 11:00–13:00 blocks total three hours. | V-10, V-11, V-12 |
-| Release and recovery | Confirm three of eight twice. Publish one approved remedy to each eligible case. Expect three invitations in total. Full release earns one delivery. Six successes at the boundary remain 75% after a later seventh success. | V-13, V-14, V-15 |
-| Views and operation | Compare permitted totals and accessible interactions. Measure lock waits, notice lag and response time. After restoration, reconcile access, receipts and outcomes before resuming jobs. | V-17, V-20, V-21, V-22 |
+Follow the open policies in [PRD §7](PRD.md#7-risks-and-open-decisions), [SRS §7](SRS.md#7-supporting-information) and the architecture decisions in [HLD §8](HLD.md#8-decisions-and-review). Do not implement deferred integrations or unapproved optional features prematurely.
 
-### Decisions carried forward
-
-Follow the [PRD decisions](PRD.md#7-risks-and-open-decisions), [SRS interpretations](SRS.md#71-constraints-and-decisions) and [HLD review items](HLD.md#8-decisions-and-review). The application runs Better Auth with PostgreSQL-backed sessions; Neon Managed Better Auth stays disabled while production hosting remains under review. Use one private `ticket-evidence` bucket per environment. Eligible requester provisioning and account recovery, evidence policy, calendar and sprint policies, communication timing, observation windows and quality targets remain subject to review.
-
-The pilot keeps voice, known issues, published guidance, exports and defect escape reporting independently optional. Following a known issue creates no ticket until the person explicitly reports impact. Keep intake origin and confirmation source for future extensions. The SDK, automatic recovery feeds and cross-project correlation remain deferred.
-
-**Engineering references.** This project-specific design draws on [SWEBOK v4, Software Design](https://ieeecs-media.computer.org/media/education/swebok/swebok-v4.pdf#page=87) and [NASA SWE-058, Detailed Design](https://swehb.nasa.gov/spaces/SWEHBVD/pages/102695443/SWE-058%2B-%2BDetailed%2BDesign). Implementation guidance includes [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html), [lock ordering](https://www.postgresql.org/docs/current/explicit-locking.html), [queue claims](https://www.postgresql.org/docs/current/sql-select.html) and [OWASP authorization checks](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
+**Format references:** [SWEBOK v4, Software Design](https://ieeecs-media.computer.org/media/education/swebok/swebok-v4.pdf#page=87) and [NASA SWE-058, Detailed Design](https://swehb.nasa.gov/spaces/SWEHBVD/pages/102695443/SWE-058%2B-%2BDetailed%2BDesign). See also [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html) and [lock ordering](https://www.postgresql.org/docs/current/explicit-locking.html).
