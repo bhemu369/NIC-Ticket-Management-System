@@ -21,7 +21,7 @@ NICdesk's own project backlogs, boards, sprints and Agile metrics are product fe
 | Area | State on 1 January 2027 |
 | --- | --- |
 | Application foundation | Next.js, React, TypeScript and Tailwind CSS configured. |
-| Data and evidence | Neon development baseline and private storage client configured. Migration 0001 and Drizzle changes prepared for development verification. |
+| Data and evidence | Neon development baseline and private storage client configured. Migration 0001, runtime grants and the private bucket round trip are verified on development. |
 | User experience | Sign-in and requester screens are mock-data prototypes; they are not authenticated or persistent workflows. |
 | Engineering contracts | PRD, SRS, HLD, LLD, ERD, schema and API/OpenAPI drafts are available for review. |
 | Application services | Better Auth, Redux Toolkit, Axios, real business endpoints, staff workflows and background processing are planned. |
@@ -55,11 +55,11 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 - **Last updated:** 1 January 2027
 - **Current milestone:** M0 · Foundation and access
-- **Current focus:** PB-01 (complete foundation verification) and PB-02 (resolve pilot and identity decisions). PB-03 follows once those dependencies are ready.
+- **Current focus:** PB-02 (resolve pilot and identity decisions). PB-03 follows once those dependencies are ready.
 
 | Sequence | Milestone | Backlog | Status | Completed | Progress |
 | --- | --- | --- | --- | --- | --- |
-| 1 | M0 · Foundation and access | PB-01–06 | Current | 0/6 | 0% |
+| 1 | M0 · Foundation and access | PB-01–06 | Current | 1/6 | 16.7% |
 | 2 | M1 · Ticket intake and triage | PB-07–12 | Upcoming | 0/6 | 0% |
 | 3 | M2 · Incident management and Agile execution | PB-13–20 | Upcoming | 0/8 | 0% |
 | 4 | M3 · Delivery and user recovery | PB-21–24 | Upcoming | 0/4 | 0% |
@@ -70,8 +70,8 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 | Overall progress | Completed | Remaining | Progress |
 | --- | --- | --- | --- |
-| Development through pilot readiness (M0–M4) | 0/28 | 28 | 0% |
-| Mandatory roadmap including pilot evaluation (M0–M5) | 0/29 | 29 | 0% |
+| Development through pilot readiness (M0–M4) | 1/28 | 27 | 3.6% |
+| Mandatory roadmap including pilot evaluation (M0–M5) | 1/29 | 28 | 3.4% |
 
 Progress = Done backlog items ÷ total items in the selected scope × 100, rounded to one decimal when needed. This is a count of completed items, not an estimate of work hours or release readiness. Exclude optional and future work from mandatory progress. At the initial status review, four mandatory items have partial foundation or prototype work. Completion credit requires acceptance evidence and Definition of Done.
 
@@ -104,7 +104,7 @@ Existing mandatory prototypes are marked In progress even where subsequent integ
 
 | ID | Status | Story or deliverable | PRD | Depends on | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| PB-01 | In progress | **Engineering foundation (Partial).** Verify development migration 0001, private evidence access and environment safeguards. Review schema and contract gaps before implementation. | PR-32, PR-33 | — | Development baseline checks pass; document discrepancies and remediation. V-18, V-22 contribute to later readiness. |
+| PB-01 | Done | **Engineering foundation.** Verify development migration 0001, private evidence access and environment safeguards. Review schema and contract gaps before implementation. | PR-32, PR-33 | — | Development baseline checks pass; document discrepancies and remediation. V-18, V-22 contribute to later readiness. See [PB-01 verification](verification/PB-01-VERIFICATION.md). |
 | PB-02 | Planned | **Pilot and identity decisions.** Confirm the eligible project, intake route, role provisioning, access recovery and evidence policy with designated reviewers. | PR-03, PR-04; D-01, D-02, D-06 | — | Record approvals and unresolved decisions; do not use live identities until authorized. |
 | PB-03 | In progress | **Authentication (Prototype).** As a user, I can sign in, recover access and sign out using the approved mechanism. Migrate Better Auth identity and session tables in a separate auth schema. Map verified issuer and subject to the domain account. Replace mock sign-in. | PR-03 | PB-01, PB-02 | V-01: verify account mapping, session revocation and sign-out. Verify role checks with PB-04. |
 | PB-04 | Planned | **Authorization.** As a requester or staff member, I can access only information allowed for my current role and project. | PR-04 | PB-03 | V-01, V-18: cross-project and private-record disclosures are denied. |

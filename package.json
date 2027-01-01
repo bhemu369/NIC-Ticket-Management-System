@@ -11,7 +11,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "check": "pnpm typecheck && pnpm lint && pnpm test:db",
-    "test:db": "node --test database/tests/schema.test.mjs",
+    "test:db": "node --test database/tests/*.test.mjs",
     "smoke:neon": "node --env-file=.env.local database/tests/neon-smoke.mjs",
     "db:migrate": "node --env-file=.env.migrate.local database/manage.mjs migrate",
     "db:check": "node --env-file=.env.migrate.local database/manage.mjs check"

@@ -41,7 +41,17 @@ export function getObjectStorage() {
 		(process.env.NODE_ENV === "development" && process.env.NEON_BRANCH !== "development")) {
 		throw new Error("Expected branch-scoped HTTPS Neon storage configuration.");
 	}
-	objectStorage = new S3Client({ forcePathStyle: true });
+	// Pass the reviewed endpoint and credentials explicitly. This prevents the
+	// runtime from silently falling back to an unrelated AWS profile or role.
+	objectStorage = new S3Client({
+		credentials: {
+			accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+			secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+		},
+		endpoint: process.env.AWS_ENDPOINT_URL_S3,
+		forcePathStyle: true,
+		region: process.env.AWS_REGION,
+	});
 	return objectStorage;
 }
 
