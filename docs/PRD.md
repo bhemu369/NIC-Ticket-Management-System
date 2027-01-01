@@ -1,10 +1,8 @@
 # Project-Based Ticket Management System
 
-**Product Requirements Document (PRD)**
+**Product Requirements Document (PRD)** · NIC-PTM-PRD v0.7 · 1 January 2027 · Draft for stakeholder review
 
-NIC-PTM-PRD v0.5 · 31 December 2026 · Draft for stakeholder review
-
-**Decision requested:** Approve the one-project pilot scope and success measures. Proposed sponsor: Head of Division (HoD); brief maintained by the project manager (PM). Hunar Punjab and its proposed HoD/sponsor and PM are recorded in the [PB-02 decision record](verification/PB-02-DECISION-RECORD.md); formal approval and launch date remain open. This revision clarifies membership and delivery outcomes.
+**Decision requested** — Review the Hunar Punjab pilot, success measures and access policy. The HoD is the proposed sponsor and the PM maintains this brief. [PB-02](verification/PB-02-DECISION-RECORD.md) records the agreed development decisions and outstanding production approvals. No launch date is set.
 
 [Problem](#1-problem-and-opportunity) · [Users](#2-users) · [Goals](#3-goals-and-success-measures) · [Scope](#4-pilot-scope) · [Journey](#5-user-journey) · [Features](#6-product-requirements) · [Decisions](#7-risks-and-open-decisions) · [Acceptance](#8-pilot-acceptance)
 
@@ -29,14 +27,14 @@ These benefits are hypotheses to validate during the pilot. No measured baseline
 
 ## 2. Users
 
-The product follows the agreed project-level structure of the National Informatics Centre (NIC): one Head of Division (HoD) oversees one or more projects, each active project has one project manager (PM), and the PM coordinates that project's team.
+Within one National Informatics Centre (NIC) division, the Head of Division (HoD) oversees one or more projects. Each active project has one project manager (PM) who coordinates its team.
 
-The requester is outside this management hierarchy: they interact with the project through their own feedback and tickets. A staff member can also use the requester view for a personal report. Responsibilities may differ by project.
+Requesters use a personal view, including staff reporting their own issues. Admin handles account setup outside the project hierarchy.
 
 | User | What they need to accomplish |
 | --- | --- |
 | Requester/User | Report a problem without knowing the team structure, follow a private conversation and say whether the solution worked. |
-| Admin | Set up HoD, PM and team-member accounts with the right division/project scope. A trusted system owner manually sets up the first Admin account; Admins cannot create other Admin accounts. |
+| Admin | Prepare staff accounts for the intended division or project without access to project work or private tickets. |
 | Project team member | Understand the next task, investigate the issue, flag a blocker and submit evidence. Developers, testers and support staff share this role. |
 | Project manager | Decide urgency, assign work, manage sprints, approve delivery and follow up with affected people. |
 | Head of Division | Appoint PMs, spot project risks and act on decisions beyond the team's authority. |
@@ -63,13 +61,13 @@ These are product success measures; the exact calculation rules are in [SRS §4]
 
 ## 4. Pilot scope
 
-**Must:** One-project pilot with requester portal, internal workspace, five roles (requester/user, team member, PM, HoD and Admin), ticket handling, incident response, Agile planning, recovery, knowledge and reporting. A requester can create an account using Google sign-in or email/password; no NIC email/domain restriction applies. Admin sets up HoD, PM and team-member accounts with division/project scope. A PM can add team members to their own project. The HoD remains responsible for officially appointing a PM to a project. No external application integration required.
+**Must** — One project, a signed-in requester portal and a staff workspace covering triage, Agile delivery, recovery, knowledge and reporting. The pilot runs independently of other ticketing and project applications.
 
-**Should:** Voice feedback, known issues, published guidance, filtered exports and defect reporting. Core text intake and dashboards work without them.
+**Should** — Known issues, published guidance, filtered exports and defect reporting. Voice feedback remains optional for a later release and is off for this pilot.
 
-**Future:** Embedded feedback SDK, approved application success signals and shared-dependency analysis; design for extension only.
+**Future** — Allow for an embedded feedback SDK, approved application success signals and shared-dependency analysis in later releases.
 
-**Out of scope.** Multi-tenancy, billing, the full NIC administrative hierarchy, AI-assisted ticket intelligence, automatic translation, employee rankings, enterprise asset management and changing official deadlines. Replacing, migrating or integrating the [NIC Service Desk](https://servicedesk.nic.in/) requires a separate decision.
+**Out of scope** — Multi-tenancy, billing, the full NIC administrative hierarchy, AI-assisted ticket intelligence, automatic translation, employee rankings, enterprise asset management and changing official deadlines. Replacing, migrating or integrating the [NIC Service Desk](https://servicedesk.nic.in/) requires a separate decision.
 
 ## 5. User journey
 
@@ -103,19 +101,19 @@ Each capability is **Must** unless marked **Should** or **Future**. Detailed sof
 ### Projects and access
 
 - **PR-01** The HoD can create, edit and archive projects without losing outstanding work.
-- **PR-02** A PM can add a team member to their project and grant access immediately. Changes in management and team membership preserve ownership and history.
-- **PR-03** A requester can create an account using Google sign-in or email/password without a NIC email/domain restriction. Email/password signup does not require email verification. An Admin can set up HoD, PM and team-member accounts with division/project scope. A PM can add team members to their own project. The HoD appoints the PM to a project. Users can sign in, recover access and sign out with project-specific privileges.
-- **PR-04** Requesters see only their own reports and files. HoD, PM and team members can see attached files in projects they are authorized for; only the managing PM can see private ticket details and conversations.
+- **PR-02** The HoD appoints or replaces the PM. The PM can add eligible team members with immediate access and revoke access on removal. Preserve ownership and history throughout.
+- **PR-03** Requesters can register without a NIC email address. Users can sign in, recover access and sign out. Admin can prepare scoped staff accounts without appointing a PM or adding members.
+- **PR-04** Requesters see only their own reports and requester-visible files. Only the managing PM handles private conversations on the staff side. The managing PM and project team members can access attached files needed for project work. HoD and Admin have no ticket file access through their staff roles.
 
 ### Reporting and collaboration
 
 - **PR-05** Requesters can report bugs, complaints, incidents, support needs and suggestions, including features and improvements.
-- **PR-06** English-language reports support optional evidence and safe retries.
+- **PR-06** Requesters can submit English text, retry safely and attach optional evidence subject to approved file limits and retention.
 - **PR-07** Requesters can track a reference, reply, request reopening and rate the outcome.
 - **PR-08** Staff can create, edit, find and filter internal work.
 - **PR-09** Staff can distinguish private notes from replies and collaborate using files, mentions and watchers.
-- **PR-10** Each person can find outstanding actions even after missing an in-app notice.
-- **PR-11** *Should.* Requesters can review and control voice feedback before submission.
+- **PR-10** Each person can find outstanding actions even after missing an alert. Requesters receive ticket updates in NICdesk and, where approved, email alerts that keep private content in the portal.
+- **PR-11** *Should, after the pilot.* Requesters can review and control voice feedback before submission.
 
 ### Triage and critical incidents
 
@@ -169,7 +167,7 @@ Review duplicate intake, incorrect grouping, hidden unmet demand and recurring i
 | Decision | Agreement needed | Proposed participants |
 | --- | --- | --- |
 | D-01 | Pilot project, intake route and relationship with the existing desk | HoD and PM |
-| D-02 | Requester Google sign-in, Admin provisioning of staff accounts, sign-in methods and account recovery | HoD and identity owner |
+| D-02 | Registration, pilot eligibility, sign-in, staff provisioning, membership and account recovery | HoD and identity owner |
 | D-03 | Severity, service targets, calendar, deadlines and escalation cover | PM, HoD and service owner |
 | D-04 | Sprint length, capacity, estimates, work limits and exceptions | PM and team |
 | D-05 | Verification eligibility, reminders, closure and reopening | PM and requesters |
@@ -179,7 +177,7 @@ Review duplicate intake, incorrect grouping, hidden unmet demand and recurring i
 
 ## 8. Pilot acceptance
 
-Demonstrate these outcomes with the five roles before live use.
+Demonstrate the approved access model and these outcomes before live use.
 
 - **AC-01** A PM can add an eligible team member and grant access immediately. Removal revokes access, and a PM change preserves responsibility and removes obsolete access.
 - **AC-02** A mobile user can submit English-language feedback after an interruption.
@@ -190,7 +188,7 @@ Demonstrate these outcomes with the five roles before live use.
 - **AC-07** A late response updates live progress without rewriting an earlier measurement.
 - **AC-08** The PM can distinguish a suggestion, a repeat incident and an internal task.
 - **AC-09** The PM and HoD can reconcile sprint results using accessible views.
-- **AC-10** A requester can create an account with Google sign-in or email/password without a NIC email/domain restriction, and email/password signup does not require email verification. A trusted system owner sets up the first Admin. An Admin can set up HoD, PM and team-member accounts with the intended scope; PMs can add team members only to projects they manage. HoD appointment of a PM remains a separate action. Admin cannot create another Admin or access project tickets through the Admin role.
+- **AC-10** A requester without a NIC email address can register and recover access. Staff account setup alone grants no PM or team permissions. Admin cannot create another Admin or read project records.
 
 Resolve pilot decisions and required reviews before onboarding. After the observation period, decide whether to continue, adjust or pause, with reasons.
 

@@ -1,8 +1,8 @@
 # Project-Based Ticket Management System
 
-**Entity–Relationship Diagram & Database Schema** · NIC-PTM-ERD v0.5 · 31 December 2026 · Draft for engineering review
+**Entity–Relationship Diagram & Database Schema** · NIC-PTM-ERD v0.7 · 1 January 2027 · Draft for engineering review
 
-**Inputs:** [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md) · **Change:** Migration 0001 adds membership revisions, reversible links and later availability.
+**Inputs** — [SRS](SRS.md) · [HLD](HLD.md) · [LLD](LLD.md) · **Schema baseline** — 0000–0001
 
 [Model](#1-model-at-a-glance) · [Relationships](#2-relationships-and-data-dictionary) · [Integrity](#3-integrity-and-ownership) · [Operations](#4-indexes-security-and-retention) · [Verification](#5-verification-and-handoff)
 
@@ -32,7 +32,7 @@ Each ERD view focuses on one business area. The same table may appear in multipl
 | Primary key (PK) | Identifies a row uniquely. |
 | Foreign key (FK) | References an existing row in another table. |
 | `P + id` | Composite key: both `project_id` and `id` identify the row. |
-| `||`, `o|`, `o{` | Exactly one, zero or one, zero or many, respectively. |
+| `\|\|`, `o\|`, `o{` | Exactly one, zero or one, zero or many, respectively. |
 | Solid / dashed line | Identifying / non-identifying relationship. |
 
 Use internal integer IDs and the ticket's stable `public_ref` for authorized requester lookups. Include the project in scoped foreign keys so related records cannot point to a different project. Store instants as `timestamptz` with the applicable named time zone.
@@ -58,13 +58,18 @@ erDiagram
 | `account` | `id` | Approved identity by issuer and subject. No password or sign-in token. |
 | `division` | `id` | The single permitted row has ID 1 and names the Head of Division (HoD). |
 | `project` | `id` | Unique code, named zone, status, current project manager (PM) and write revision. |
-| `project_member` | `P + account_id` | Active project membership or removal. PM addition grants access immediately; each transition increments the revision. |
+| `project_member` | `P + account_id` | Through 0001, new membership starts as `invited`. Activation, removal and re-invitation advance the revision on the same row. |
 | `policy_version` | `P + version` | Effective calendar, zone and reviewed settings. Earlier versions remain readable. |
 | `command_receipt` | `id` | Replay result for an actor, scope, operation and attempt. Division actions have a null project. |
 
-Requesters need no staff membership. Project ownership and membership are separate; historical authorship remains unchanged. The current verified database schema still requires a new membership to start in `invited` state; the direct-access decision requires a new reviewed migration before implementation. Keep migration 0001 and the verified standalone schema baseline immutable until that migration is prepared.
+Requesters need no staff membership. Project ownership and membership are separate. Role changes preserve historical authorship.
 
-The system-level Admin role is separate from project membership and HoD/project ownership. Admin can set up HoD, PM and team-member accounts but receives no ticket or project-data access from that role. The current baseline has no persisted system-role assignment for Admin; PB-03 must add a reviewed, audited mapping for that role before enabling the Admin workflow. A trusted system owner manually provisions the first Admin; do not infer Admin from a browser claim or allow an account to assign this role to itself.
+**Proposed changes beyond 0001** — [PB-02](verification/PB-02-DECISION-RECORD.md) defines the development policy. Cumulative migrations are still required. The following changes are absent from the current schema.
+
+| Backlog | Data required if approved |
+| --- | --- |
+| PB-03 | Separate auth identities and sessions, an audited Admin assignment and scoped staff eligibility. The provisioned account is distinct from active PM and member assignments. |
+| PB-06 | A new migration for direct activation and reactivation. Preserve active and removed rows, resolve outstanding invitations without granting access, and retain revision history. Update the Drizzle mappings, fixture and standalone schema together. |
 
 ### 2.2 Tickets, incidents and cases
 
@@ -153,7 +158,7 @@ A post or subscription relates to one ticket or one work item. An evidence objec
 | `subscription` | `P + id` | A watcher of one ticket or work item. Watching grants no new rights. |
 | `evidence` | `P + object_key` | Private object version, uploader, audience, validation state and optional ticket/post/work attachment target. |
 
-A pending upload may exist before attachment. A deferred recording reference lets the ticket and validated audio bind in one transaction. File bytes remain in private storage.
+Uploads may be pending before attachment. The schema supports binding validated audio to a ticket in one transaction, but the pilot API accepts files only and requires text. File bytes stay in private storage.
 
 ### 2.6 Release and recovery
 
@@ -239,7 +244,7 @@ Use typed columns for references, states and times; validate versioned policy, a
 - **High-use queries.** Start with `ticket_mine` for requester history, `ticket_triage` for PM queues, `link_impact` for incident counts and `work_wip` for unfinished work. `scope_history` and `case_history` support ordered reconstruction. Verify query plans with the SRS reference workload before adding indexes.
 - **Worker access.** `jobs_ready` and `jobs_expired` separate scheduled work from expired leases. Recheck claim ownership and recipient permissions before recording an effect. The queue stores references, never raw evidence.
 - **Database access.** The schema migration creates no logins. The separate [runtime grant script](../database/grants.sql) applies restricted grants to existing web and worker identities. Restrict the schema owner to deployment. The domain account maps to application-managed auth identities; Better Auth identity/session tables are a separate future migration, not part of this baseline. The proposal relies on the server authorization layer. It includes no row-level security policies or browser database access.
-- **Retention.** Archive through project state. Foreign keys have no cascading deletion. A controlled maintenance procedure must reconcile active holds, immutable history, recording references and private objects before any approved purge. No retention duration is assumed.
+- **Retention.** The database records holds and closure history. The proposed period in [SRS IN-07](SRS.md#evidence-access-and-retention) is an application policy. Neither runtime role has row deletion privileges. Plan a controlled purge of object bytes, reconcile metadata and holds, and preserve audit history. Archiving triggers no deletion.
 
 ## 5. Verification and handoff
 
@@ -253,7 +258,7 @@ psql -X -v ON_ERROR_STOP=1 --dbname="$TEST_DATABASE_URL" --file=docs/schema.sql
 psql -X -v ON_ERROR_STOP=1 --dbname="$TEST_DATABASE_URL" --file=database/tests/schema-checks.sql
 ```
 
-**Validation record.** The original 0000 fixture previously passed on Neon development (PostgreSQL 18.7). The updated journal and standalone installation each passed the expanded rollback fixture on isolated PGlite (PostgreSQL 17.5). The fixture exercises all 37 tables and checks 41 expected rejections, membership revisions, relationship reactivation and late access after delivery. A separate upgrade test retained existing fixture data across ten inspected tables and views and verified the new writes under the web role. Neon validation of 0001 remains pending.
+**Validation record** — [PB-01](verification/PB-01-VERIFICATION.md) records a successful development check through 0001 on Neon PostgreSQL 18. The journal and standalone installation also passed the expanded rollback fixture on isolated PGlite (PostgreSQL 17.5). The fixture covers 37 tables and 41 expected rejections, including membership changes, relationship reactivation and late access after delivery. A separate upgrade test preserved existing data across ten inspected tables and views.
 
 **Remaining checks.** Validate repository-level permission and concurrency scenarios, restore procedures and query performance on the target deployment. The [SRS verification scenarios](SRS.md#6-verification) remain the system acceptance baseline. The schema checks cover the storage layer only.
 

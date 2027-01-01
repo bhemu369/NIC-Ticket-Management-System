@@ -8,12 +8,12 @@ Project-based ticket management for a single NIC division. The product connects 
 | --- | --- |
 | Next.js, TypeScript and Tailwind CSS | Configured |
 | Sign-in and requester screens | Prototype with mock data |
-| Neon PostgreSQL 18 and Drizzle ORM | Development baseline deployed. Migration 0001 prepared for verification. |
+| Neon PostgreSQL 18 and Drizzle ORM | Migrations 0000 and 0001 verified on development in [PB-01](docs/verification/PB-01-VERIFICATION.md) |
 | Evidence object storage | Private bucket and server-side client configured |
 | Better Auth, ticket persistence and staff workflows | Planned |
 | Redux Toolkit, Axios and background worker | Planned |
 
-The current screens do not implement authentication or live ticket workflows. The [product requirements](docs/PRD.md) and [software requirements](docs/SRS.md) document the product scope and software requirements under review.
+The screens use mock data and four role options. The [PB-02 decision record](docs/verification/PB-02-DECISION-RECORD.md) confirms the development policy for a separate provisioning Admin, direct membership and pilot file access. The verified schema still uses invitations and has no Admin assignment. Production authorization remains pending.
 
 ## Getting started
 
@@ -80,6 +80,7 @@ The repository has three main working directories. The following tree shows the 
 │   │   └── meta/
 │   │       └── _journal.json
 │   ├── tests/
+│   │   ├── foundation.test.mjs
 │   │   ├── neon-smoke.mjs
 │   │   ├── schema-checks.sql
 │   │   └── schema.test.mjs
@@ -94,7 +95,10 @@ The repository has three main working directories. The following tree shows the 
 │   ├── API.md
 │   ├── openapi.json
 │   ├── ROADMAP.md
-│   └── schema.sql
+│   ├── schema.sql
+│   └── verification/
+│       ├── PB-01-VERIFICATION.md
+│       └── PB-02-DECISION-RECORD.md
 ├── .env.example
 ├── .gitignore
 ├── neon.ts
@@ -170,7 +174,7 @@ Keep the active variables and their order in `.env.example` and `.env.local` ali
 | `pnpm check` | Generate route types, run TypeScript checks, lint and offline database tests |
 | `pnpm typecheck` | Generate route types and check TypeScript |
 | `pnpm lint` | Run ESLint |
-| `pnpm test:db` | Verify database targets, query mappings and migration parity offline |
+| `pnpm test:db` | Verify database and storage configuration guards, query mappings and migration parity offline |
 | `pnpm smoke:neon` | Check development database and bucket access |
 | `pnpm smoke:neon --write-storage` | Upload, read and delete a synthetic development object |
 | `pnpm db:migrate` | Verify migration history, apply pending SQL and grant runtime access |

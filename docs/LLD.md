@@ -1,8 +1,8 @@
 # Project-Based Ticket Management System
 
-**Low-Level Design (LLD)** · NIC-PTM-LLD v0.7 · 31 December 2026 · Draft for engineering review
+**Low-Level Design (LLD)** · NIC-PTM-LLD v0.9 · 1 January 2027 · Draft for engineering review
 
-**Inputs:** [SRS](SRS.md), [HLD](HLD.md), [ERD](ERD.md) · **Change:** Clarified pending decisions, reactivation, estimates and later availability.
+**Inputs** — [SRS](SRS.md) · [HLD](HLD.md) · [ERD](ERD.md). Apply the [PB-02 development decisions](verification/PB-02-DECISION-RECORD.md).
 
 **Why this document exists:** The HLD identifies the components and the SRS specifies expected behavior. The LLD explains how engineers implement the parts where ordinary CRUD is not enough. For example, if a ticket is saved but the internet connection drops before the receipt arrives, how does a retry return that same ticket without creating a duplicate? Section 2 answers that question.
 
@@ -31,7 +31,6 @@ Names are illustrative internal functions, not API endpoints or fixed signatures
 - Next.js server code imports `@/lib/db` or `@/lib/storage` (server-only entry points). The Node worker and smoke tests use their corresponding `client.ts` modules directly. Return authorized business values, not unrestricted database rows; keep domain rules independent of Drizzle types.
 - Use typed queries and parameterized SQL for locks, queue claims and aggregations. Allowlist dynamic sort columns. Follow the [README migration workflow](../README.md#database-maintenance) and restricted [grants](../database/grants.sql); do not generate or push the physical schema from query-only mappings.
 - Better Auth is planned, not deployed. Migrate its identity/session tables separately in a dedicated auth schema with web identity access. Map verified issuer/subject to `ptm.account(issuer, subject_ref)`, not the Better Auth credential account table. Derive current project permissions from domain records.
-- Requesters can create an account with Google sign-in or email/password without a NIC email/domain restriction. Admin sets up HoD accounts at division scope and PM/team-member accounts for a project. PMs can add an existing eligible account to a project they manage, and access is immediate; no invitation acceptance is required. HoD appointment of a PM remains separate from account setup. Keep Admin out of project data authorization. A trusted system owner manually creates the first Admin; never expose self-service Admin assignment.
 
 ### Shared command contract
 
@@ -119,15 +118,17 @@ sequenceDiagram
 
 ### 3.1 Authorization and project management
 
-- **Authorization:** Verify the session, project status appropriate to the action, current role, resource relationship and audience. Scope reads before filtering, counting or paging. Staff use the personal view for their own submissions.
-- **PM transfer / archival:** Lock the project; verify HoD authority and successor eligibility. Change ownership, permissions and pending decisions together without changing authorship. Pause new work and alert the HoD during a vacancy. Reassign orphaned work to the PM, recheck queued recipients, and reject archival if unresolved work lacks an accountable handover. Late replies stay attached to the original case.
-- **Membership:** Use the project lock and project revision for PM changes. Adding an eligible account creates active membership immediately; no member-side acceptance is required. Recheck project status and role eligibility. Removal revokes access and returns orphaned work to the PM. Re-adding a removed member creates a new membership revision. Advance the project revision and audit each change. A reviewed migration must update the current database rule that requires new memberships to start as invitations.
-- **Private tickets:** Restrict staff ticket details and requester conversation to the managing PM. Requesters can access their own attached files; the HoD, PM and team members can access attached files within their authorized project. This file access does not grant private conversation access.
+- **Authorization.** Resolve the session to an active account, check participant eligibility and apply the current role, project, relationship and audience before filtering or counting. Staff use the personal view for their own reports.
+- **Provisioning.** Bootstrap Admin through a trusted operator. Validate the Admin grant and target scope before creating a staff account and recording its scoped eligibility. Initialize credentials through the controlled auth service. Require normal sign-in, with no additional staff verification workflow. Never elevate a self-registered account solely on matching email. Appointment and membership use separate commands.
+- **Recovery.** Keep account recovery in the auth service. Enforce [IAM-06](SRS.md#31-sign-in-and-project-ownership) on the server. Consume the link only on successful reset and invalidate earlier sessions and outstanding tokens. Return the same response for unknown accounts.
+- **PM transfer and archival.** Lock the project and verify HoD authority and successor eligibility. Transfer ownership, permissions and pending decisions together. Preserve authorship. Pause new intake and work during a vacancy. Recheck queued recipients and require accountable handover before archival. Keep late replies on the original case.
+- **Membership.** Under the project lock, check the managing PM, project revision, active status and member eligibility. After the PB-06 migration, add or reactivate directly. Reject duplicates. On removal revoke access and return orphaned work to the PM. Increment membership and project revisions and audit the transition. Never simulate acceptance against migration 0001.
+- **Private tickets.** Permit only the managing PM to open a private ticket in the staff workspace. Evaluate file downloads separately under §3.3.
 
 ### 3.2 Report submission
 
 1. Select the sole eligible project when possible. Keep safe English text in a requester-scoped draft. Show sensitive-data warnings and upload limits before submission.
-2. Validate report type, eligibility and nonblank text or a permitted, validated recording. An unvalidated recording cannot satisfy the description requirement.
+2. Check project eligibility, report type and nonblank text. Reject recording references in the pilot.
 3. Use §2 to create the ticket with its stable reference and receipt time, PM triage obligation and notice job in the same transaction.
 4. Return the committed receipt and next step. Preserve safe drafts after an uncertain result and reconcile using the original attempt. Failure of an optional attachment does not require ticket resubmission.
 
@@ -137,12 +138,12 @@ Use the shared server-side S3 adapter with path-style addressing and branch-scop
 
 | Operation | Processing rule |
 | --- | --- |
-| Upload | Create pending evidence metadata and store the object privately. |
-| Validate | Inspect the exact object version. Bind the result to uploader, intended audience and object key. |
-| Replace | Use a new object key. Do not let a prior validation result authorize replacement bytes. |
-| Attach / retrieve | Recheck permission, audience and clean validation state. A failed optional file can be supplied later. |
-
-Retain ticket-attached files for six months after ticket closure, then securely delete them unless an approved legal or records hold applies. The cleanup job must recheck the current hold and ticket state before deleting bytes or metadata.
+| Upload | Store the bytes privately. Commit pending metadata, the validation job and receipt together. Reconcile orphaned objects if the database write fails. |
+| Validate | Inspect size, format and content on the immutable version. Reject failed or unavailable validation. Malware scanning is deferred. The database state `clean` records successful configured validation and does not imply a malware scan. |
+| Replace | Use a new object key. Discard the previous validation result for the replacement. |
+| Attach | Under the same project lock as the ticket write, verify uploader, audience and validation. Count files on the ticket and its posts together before accepting additions. Serialize concurrent attempts for the final slot. |
+| Retrieve | Apply [IN-08](SRS.md#evidence-access-and-retention) to metadata and bytes. The PM reads ticket evidence. Active members find requester-visible validated file references via current links from their project work to tickets. Do not expose ticket IDs, requester identity or conversation data in this projection. Recheck project membership, audience, parent and validation state on every download. |
+| Expire | Recheck the latest closure and holds under the same lock used for reopening and hold changes. Withdraw access before deleting bytes. Retry failed storage cleanup by immutable key, preserve the audit trail and reconcile restored backups. |
 
 Use separate operations for staff notes and requester replies. Display the audience before posting. Expand approved shared updates into separate private posts; check each mention or watcher against current access. Do not convert an existing internal note into a requester message by changing its audience.
 
@@ -289,6 +290,8 @@ A lease is a time-limited claim on a job. It allows one worker to process the jo
 4. **Recover:** Reclaim expired leases, retry transient failures with bounded backoff and surface exhausted jobs for authorized review. Keep original event identity; never reuse stale authorization.
 
 If a worker stops after claiming a job but before applying it, the lease expires and the job becomes eligible for another claim. If the notice was already committed, the unique event/recipient/purpose combination prevents a second visible notice.
+
+For approved ticket alerts, use a separate email job keyed by event, recipient and purpose. Check mailbox confirmation and current access before sending. Keep the alert generic and require sign-in on the linked page. Use provider deduplication or reconcile uncertain delivery before retrying. A database commit alone cannot confirm an external send.
 
 Scheduled sweeps find missed clock checks, reviews and pending communications after downtime. Derive due times from business events rather than process start. Respect approved reminder and closure policy; automatic closure remains off until approved.
 
