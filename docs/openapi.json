@@ -28,13 +28,38 @@
     {"name": "Receipts", "description": "Identity and projects"}
   ],
   "paths": {
+    "/admin/accounts": {
+      "post": {
+        "tags": ["Identity"],
+        "operationId": "provisionStaffAccount",
+        "summary": "Set up a HoD, PM or team-member account",
+        "description": "Admin creates a pending staff account setup. The account holder completes setup using Google sign-in or email/password. HoD accounts have division scope; PM and team-member accounts have project scope. Creating a PM account does not appoint that PM to the project. A team member must have a usable account before the PM adds it; the PM's add action grants membership immediately without a separate acceptance. A trusted system owner manually provisions the first Admin; this operation cannot create Admin accounts.",
+        "x-roles": ["admin"],
+        "x-srs": ["IAM-05", "PRJ-02", "PRJ-04"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StaffAccountProvisioning"}}}},
+        "responses": {
+          "200": {"description": "Authorized replay", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CommandReceipt"}}}},
+          "201": {"description": "Account setup created", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CommandReceipt"}}}, "headers": {"Location": {"description": "Authorized relative path to account setup", "schema": {"type": "string"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "429": {"$ref": "#/components/responses/Problem"},
+          "500": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": ["Identity"],
         "operationId": "getMe",
         "summary": "Read current account and authorized workspace contexts",
         "description": "Read current account and authorized workspace contexts",
-        "x-roles": ["hod", "project_manager", "team_member", "requester"],
+        "x-roles": ["admin", "hod", "project_manager", "team_member", "requester"],
         "x-srs": ["IAM-01", "IAM-04"],
         "responses": {
           "200": {
@@ -298,8 +323,8 @@
       "get": {
         "tags": ["Projects"],
         "operationId": "listEligibleAccounts",
-        "summary": "Find approved candidates for appointment/invitation",
-        "description": "Exclude unrelated identity details; D-02 eligibility policy required.",
+        "summary": "Find eligible accounts to appoint or add",
+        "description": "Exclude unrelated identity details. Only HoD can appoint a PM; only the managed project PM can add a team member.",
         "x-roles": ["hod", "project_manager"],
         "x-srs": ["PRJ-02", "PRJ-04"],
         "parameters": [
@@ -329,8 +354,8 @@
       "post": {
         "tags": ["Projects"],
         "operationId": "changeMembership",
-        "summary": "Invite or remove project member",
-        "description": "Use the project revision. Invite creates a pending invitation. Remove cancels the invitation or revokes membership. Re-inviting a removed member issues a new membership revision.",
+        "summary": "Add or remove project member",
+        "description": "Use the project revision. Adding an eligible team member grants project access immediately; no invitation acceptance is required. Remove revokes membership. Re-adding a removed member issues a new membership revision.",
         "x-roles": ["project_manager"],
         "x-srs": ["PRJ-04"],
         "parameters": [
@@ -810,7 +835,7 @@
         "tags": ["Evidence"],
         "operationId": "uploadMyEvidence",
         "summary": "Upload one private evidence object",
-        "description": "Size/type limits follow approved D-06 policy. Requester audience only on personal route; team members may use authorized internal work evidence only. Audio is optional. Commit metadata receipt after object upload; pending evidence not released. Reconciliation compares the same upload intent and content fingerprint, never the raw file content in logs. Reconcile metadata and object state before retrying.",
+        "description": "For the Hunar Punjab pilot, accept JPG, PNG, PDF, DOCX and XLSX files up to 5 MB each, with no more than three attached files per ticket. Requester audience only on personal route; team members may use authorized internal work evidence only. Audio is disabled for the pilot. Commit metadata receipt after object upload; pending evidence not released. Reconciliation compares the same upload intent and content fingerprint, never the raw file content in logs. Reconcile metadata and object state before retrying.",
         "x-roles": ["requester"],
         "x-srs": ["IN-04", "IN-06", "COM-01", "NFR-10"],
         "parameters": [
@@ -879,7 +904,7 @@
       "get": {
         "tags": ["Evidence"],
         "operationId": "downloadMyEvidence",
-        "summary": "Retrieve authorized clean evidence",
+        "summary": "Retrieve authorized validated evidence",
         "description": "Server streams authorized clean bytes as application/octet-stream with safe Content-Disposition; no publicly usable bucket URL or raw key. Metadata endpoint supplies approved media type.",
         "x-roles": ["requester"],
         "x-srs": ["IAM-03", "NFR-10"],
@@ -944,7 +969,7 @@
         "tags": ["Evidence"],
         "operationId": "uploadProjectEvidence",
         "summary": "Upload one private evidence object",
-        "description": "Size/type limits follow approved D-06 policy. Requester audience only on personal route; team members may use authorized internal work evidence only. Audio is optional. Commit metadata receipt after object upload; pending evidence not released. Reconciliation compares the same upload intent and content fingerprint, never the raw file content in logs. Reconcile metadata and object state before retrying.",
+        "description": "For the Hunar Punjab pilot, accept JPG, PNG, PDF, DOCX and XLSX files up to 5 MB each, with no more than three attached files per ticket. Requester audience only on personal route; team members may use authorized internal work evidence only. Audio is disabled for the pilot. Commit metadata receipt after object upload; pending evidence not released. Reconciliation compares the same upload intent and content fingerprint, never the raw file content in logs. Reconcile metadata and object state before retrying.",
         "x-roles": ["project_manager", "team_member"],
         "x-srs": ["IN-04", "IN-06", "COM-01", "NFR-10"],
         "parameters": [
@@ -985,8 +1010,8 @@
         "tags": ["Evidence"],
         "operationId": "getProjectEvidence",
         "summary": "Read scoped evidence validation status",
-        "description": "Read scoped evidence validation status",
-        "x-roles": ["project_manager", "team_member"],
+        "description": "Read evidence metadata only within the caller's authorized project. The HoD, PM and team members can access attached files, without access to the private ticket conversation.",
+        "x-roles": ["hod", "project_manager", "team_member"],
         "x-srs": ["NFR-10"],
         "parameters": [
           {"name": "projectId", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/Id"}},
@@ -1013,9 +1038,9 @@
       "get": {
         "tags": ["Evidence"],
         "operationId": "downloadProjectEvidence",
-        "summary": "Retrieve authorized clean evidence",
-        "description": "Server streams authorized clean bytes as application/octet-stream with safe Content-Disposition; no publicly usable bucket URL or raw key. Metadata endpoint supplies approved media type.",
-        "x-roles": ["project_manager", "team_member"],
+        "summary": "Retrieve authorized validated evidence",
+        "description": "Server streams authorized clean bytes as application/octet-stream with safe Content-Disposition; no publicly usable bucket URL or raw key. The HoD, PM and team members may access attached files within their authorized project, without access to the private ticket conversation.",
+        "x-roles": ["hod", "project_manager", "team_member"],
         "x-srs": ["IAM-03", "NFR-10"],
         "parameters": [
           {"name": "projectId", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/Id"}},
@@ -3479,65 +3504,6 @@
         }
       }
     },
-    "/me/invitations": {
-      "get": {
-        "tags": ["Identity"],
-        "operationId": "listMyInvitations",
-        "summary": "List my pending team invitations",
-        "description": "Only current invitations addressed to the signed-in account. No project access until acceptance.",
-        "x-roles": ["requester"],
-        "x-srs": ["PRJ-04", "IAM-02"],
-        "parameters": [{"$ref": "#/components/parameters/Limit"}, {"$ref": "#/components/parameters/Cursor"}],
-        "responses": {
-          "200": {
-            "description": "Authorized representation",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/InvitationPage"}}}
-          },
-          "400": {"$ref": "#/components/responses/Problem"},
-          "401": {"$ref": "#/components/responses/Problem"},
-          "403": {"$ref": "#/components/responses/Problem"},
-          "404": {"$ref": "#/components/responses/Problem"},
-          "409": {"$ref": "#/components/responses/Problem"},
-          "429": {"$ref": "#/components/responses/Problem"},
-          "500": {"$ref": "#/components/responses/Problem"},
-          "503": {"$ref": "#/components/responses/Problem"},
-          "default": {"$ref": "#/components/responses/Problem"}
-        }
-      }
-    },
-    "/me/invitations/{projectId}/acceptance": {
-      "post": {
-        "tags": ["Projects"],
-        "operationId": "acceptMyInvitation",
-        "summary": "Accept my current team invitation",
-        "description": "Use the invitation revision. Recheck the signed-in invitee, eligibility and active project. Removed or superseded invitations cannot be accepted.",
-        "x-roles": ["requester"],
-        "x-srs": ["PRJ-04", "IAM-02"],
-        "parameters": [
-          {"name": "projectId", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/Id"}},
-          {"$ref": "#/components/parameters/IdempotencyKey"}
-        ],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/InvitationAcceptance"}}}},
-        "responses": {
-          "200": {
-            "description": "Authorized representation",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CommandReceipt"}}}
-          },
-          "400": {"$ref": "#/components/responses/Problem"},
-          "401": {"$ref": "#/components/responses/Problem"},
-          "403": {"$ref": "#/components/responses/Problem"},
-          "404": {"$ref": "#/components/responses/Problem"},
-          "409": {"$ref": "#/components/responses/Problem"},
-          "413": {"$ref": "#/components/responses/Problem"},
-          "415": {"$ref": "#/components/responses/Problem"},
-          "422": {"$ref": "#/components/responses/Problem"},
-          "429": {"$ref": "#/components/responses/Problem"},
-          "500": {"$ref": "#/components/responses/Problem"},
-          "503": {"$ref": "#/components/responses/Problem"},
-          "default": {"$ref": "#/components/responses/Problem"}
-        }
-      }
-    },
     "/projects/{projectId}/work-items/{workItemId}/late-availability": {
       "post": {
         "tags": ["Work"],
@@ -3617,6 +3583,17 @@
       },
       "Instant": {"type": "string", "format": "date-time", "description": "RFC 3339 timestamp with offset; returned in UTC."},
       "Role": {"type": "string", "enum": ["hod", "project_manager", "team_member", "requester"]},
+      "StaffAccountProvisioning": {
+        "type": "object",
+        "properties": {
+          "email": {"type": "string", "format": "email", "minLength": 3},
+          "displayName": {"type": "string", "minLength": 1},
+          "targetRole": {"type": "string", "enum": ["hod", "project_manager", "team_member"]},
+          "projectId": {"anyOf": [{"$ref": "#/components/schemas/Id"}, {"type": "null"}], "description": "Required for project_manager and team_member; null for hod."}
+        },
+        "required": ["email", "displayName", "targetRole", "projectId"],
+        "additionalProperties": false
+      },
       "TicketState": {
         "type": "string",
         "enum": ["new", "waiting_requester", "accepted", "deferred", "awaiting_verification", "reopened", "closed"]
@@ -3633,7 +3610,7 @@
       },
       "Priority": {"type": "string", "enum": ["P1", "P2", "P3", "P4"]},
       "ProjectState": {"type": "string", "enum": ["setup", "active", "vacant", "archived"]},
-      "MembershipState": {"type": "string", "enum": ["invited", "active", "removed"]},
+      "MembershipState": {"type": "string", "enum": ["active", "removed"]},
       "SprintState": {"type": "string", "enum": ["draft", "active", "closed"]},
       "Audience": {"type": "string", "enum": ["requester", "internal"]},
       "Problem": {
@@ -3686,6 +3663,7 @@
         "type": "object",
         "properties": {
           "account": {"$ref": "#/components/schemas/AccountSummary"},
+          "adminRole": {"type": "boolean", "description": "True only for an account with the separate Admin account-provisioning role."},
           "divisionRole": {"anyOf": [{"type": "string", "enum": ["hod"]}, {"type": "null"}]},
           "projects": {
             "type": "array",
@@ -3697,7 +3675,7 @@
             }
           }
         },
-        "required": ["account", "divisionRole", "projects"],
+        "required": ["account", "adminRole", "divisionRole", "projects"],
         "additionalProperties": false
       },
       "ProjectSummary": {
@@ -3801,7 +3779,7 @@
         "type": "object",
         "properties": {
           "expectedRevision": {"$ref": "#/components/schemas/Revision"},
-          "action": {"type": "string", "enum": ["invite", "remove"]},
+          "action": {"type": "string", "enum": ["add", "remove"]},
           "accountId": {"$ref": "#/components/schemas/Id"},
           "reason": {"type": "string", "minLength": 1}
         },
@@ -3869,7 +3847,7 @@
           "productVersion": {"type": "string", "minLength": 1},
           "errorRef": {"type": "string", "minLength": 1},
           "recordingId": {"$ref": "#/components/schemas/Id"},
-          "attachmentIds": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true},
+          "attachmentIds": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true, "maxItems": 3, "description": "Up to three file attachments total per ticket, including later conversation attachments."},
           "publicationId": {
             "$ref": "#/components/schemas/Id",
             "description": "Optional approved known-issue reference when explicitly reporting impact. Available only with optional publications; server checks current requester access. Does not auto-link an incident."
@@ -3878,7 +3856,7 @@
         "required": ["projectId", "category"],
         "additionalProperties": false,
         "anyOf": [{"required": ["description"]}, {"required": ["recordingId"]}],
-        "description": "Description or permitted validated recording is required. Server establishes requester and portal origin. The existing prototype summary/details can be composed into description; affected task is captured during PM triage."
+        "description": "A nonblank description is required for the Hunar Punjab pilot; voice recording is disabled. Server establishes requester and portal origin. The existing prototype summary/details can be composed into description; affected task is captured during PM triage."
       },
       "RecoverySummary": {
         "type": "object",
@@ -4022,7 +4000,7 @@
         "type": "object",
         "properties": {
           "body": {"type": "string", "minLength": 1},
-          "attachmentIds": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true},
+          "attachmentIds": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true, "maxItems": 3, "description": "The server enforces three file attachments total across the ticket and its conversation."},
           "replyToClarificationRef": {
             "$ref": "#/components/schemas/Id",
             "description": "Supply when answering the outstanding clarification; an unrelated comment does not restore the previous state."
@@ -4036,7 +4014,7 @@
         "properties": {
           "audience": {"$ref": "#/components/schemas/Audience"},
           "body": {"type": "string", "minLength": 1},
-          "attachmentIds": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true},
+          "attachmentIds": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true, "maxItems": 3, "description": "The server enforces three file attachments total across the ticket and its conversation."},
           "mentionAccountIds": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true}
         },
         "required": ["audience", "body"],
@@ -4083,7 +4061,7 @@
       "EvidenceUpload": {
         "type": "object",
         "properties": {
-          "file": {"type": "string", "format": "binary"},
+          "file": {"type": "string", "format": "binary", "description": "JPG, PNG, PDF, DOCX or XLSX; maximum 5 MB."},
           "kind": {"type": "string", "enum": ["file", "audio"]},
           "audience": {"$ref": "#/components/schemas/Audience"}
         },
@@ -5436,7 +5414,7 @@
       "RequesterEvidenceUpload": {
         "type": "object",
         "properties": {
-          "file": {"type": "string", "format": "binary"},
+          "file": {"type": "string", "format": "binary", "description": "JPG, PNG, PDF, DOCX or XLSX; maximum 5 MB."},
           "kind": {"type": "string", "enum": ["file", "audio"]},
           "audience": {"const": "requester"}
         },
@@ -5498,32 +5476,6 @@
           "nextCursor": {"type": ["string", "null"]}
         },
         "required": ["items", "nextCursor"],
-        "additionalProperties": false
-      },
-      "Invitation": {
-        "type": "object",
-        "properties": {
-          "projectId": {"$ref": "#/components/schemas/Id"},
-          "projectName": {"type": "string", "pattern": "\\S"},
-          "invitedAt": {"$ref": "#/components/schemas/Instant"},
-          "revision": {"$ref": "#/components/schemas/Revision"}
-        },
-        "required": ["projectId", "projectName", "invitedAt", "revision"],
-        "additionalProperties": false
-      },
-      "InvitationPage": {
-        "type": "object",
-        "properties": {
-          "items": {"type": "array", "items": {"$ref": "#/components/schemas/Invitation"}},
-          "nextCursor": {"anyOf": [{"type": "string"}, {"type": "null"}]}
-        },
-        "required": ["items", "nextCursor"],
-        "additionalProperties": false
-      },
-      "InvitationAcceptance": {
-        "type": "object",
-        "properties": {"expectedRevision": {"$ref": "#/components/schemas/Revision"}},
-        "required": ["expectedRevision"],
         "additionalProperties": false
       },
       "PendingReview": {

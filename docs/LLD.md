@@ -31,6 +31,7 @@ Names are illustrative internal functions, not API endpoints or fixed signatures
 - Next.js server code imports `@/lib/db` or `@/lib/storage` (server-only entry points). The Node worker and smoke tests use their corresponding `client.ts` modules directly. Return authorized business values, not unrestricted database rows; keep domain rules independent of Drizzle types.
 - Use typed queries and parameterized SQL for locks, queue claims and aggregations. Allowlist dynamic sort columns. Follow the [README migration workflow](../README.md#database-maintenance) and restricted [grants](../database/grants.sql); do not generate or push the physical schema from query-only mappings.
 - Better Auth is planned, not deployed. Migrate its identity/session tables separately in a dedicated auth schema with web identity access. Map verified issuer/subject to `ptm.account(issuer, subject_ref)`, not the Better Auth credential account table. Derive current project permissions from domain records.
+- Requesters can create an account with Google sign-in or email/password without a NIC email/domain restriction. Admin sets up HoD accounts at division scope and PM/team-member accounts for a project. PMs can add an existing eligible account to a project they manage, and access is immediate; no invitation acceptance is required. HoD appointment of a PM remains separate from account setup. Keep Admin out of project data authorization. A trusted system owner manually creates the first Admin; never expose self-service Admin assignment.
 
 ### Shared command contract
 
@@ -120,8 +121,8 @@ sequenceDiagram
 
 - **Authorization:** Verify the session, project status appropriate to the action, current role, resource relationship and audience. Scope reads before filtering, counting or paging. Staff use the personal view for their own submissions.
 - **PM transfer / archival:** Lock the project; verify HoD authority and successor eligibility. Change ownership, permissions and pending decisions together without changing authorship. Pause new work and alert the HoD during a vacancy. Reassign orphaned work to the PM, recheck queued recipients, and reject archival if unresolved work lacks an accountable handover. Late replies stay attached to the original case.
-- **Membership:** Use the project lock and project revision for PM changes. Only the invited account may accept. Match its membership revision and recheck eligibility, active project and pending state. The database advances the membership revision on each transition. Advance the project revision and audit each membership change. Existing active members keep access during migration.
-- **Private tickets:** Restrict staff ticket details and conversation to the managing PM. Members use shared work and authorized internal evidence.
+- **Membership:** Use the project lock and project revision for PM changes. Adding an eligible account creates active membership immediately; no member-side acceptance is required. Recheck project status and role eligibility. Removal revokes access and returns orphaned work to the PM. Re-adding a removed member creates a new membership revision. Advance the project revision and audit each change. A reviewed migration must update the current database rule that requires new memberships to start as invitations.
+- **Private tickets:** Restrict staff ticket details and requester conversation to the managing PM. Requesters can access their own attached files; the HoD, PM and team members can access attached files within their authorized project. This file access does not grant private conversation access.
 
 ### 3.2 Report submission
 
@@ -140,6 +141,8 @@ Use the shared server-side S3 adapter with path-style addressing and branch-scop
 | Validate | Inspect the exact object version. Bind the result to uploader, intended audience and object key. |
 | Replace | Use a new object key. Do not let a prior validation result authorize replacement bytes. |
 | Attach / retrieve | Recheck permission, audience and clean validation state. A failed optional file can be supplied later. |
+
+Retain ticket-attached files for six months after ticket closure, then securely delete them unless an approved legal or records hold applies. The cleanup job must recheck the current hold and ticket state before deleting bytes or metadata.
 
 Use separate operations for staff notes and requester replies. Display the audience before posting. Expand approved shared updates into separate private posts; check each mention or watcher against current access. Do not convert an existing internal note into a requester message by changing its audience.
 

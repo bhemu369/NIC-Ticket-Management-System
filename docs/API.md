@@ -14,7 +14,7 @@ This specification defines the planned HTTP interface used by the NICdesk reques
 
 The OpenAPI document is the authoritative definition of operation IDs, methods, paths, parameters, request bodies and response schemas. This Markdown document explains common interface rules and provides a navigable catalog. Keep the two synchronized; do not copy business transition rules or metric formulas here. The SRS governs behavior, HLD governs architecture, LLD governs processing algorithms, and ERD/SQL govern storage.
 
-**Agreed baseline:** One NIC division, project-level ownership, four roles (HoD, project manager, team member, requester), no multi-tenancy. Next.js, TypeScript, selected Better Auth, Redux Toolkit and Axios, Drizzle ORM with Neon PostgreSQL, private evidence storage, and a planned background worker. Development and production are the only persistent environments.
+**Agreed baseline:** One NIC division, project-level ownership, five roles (Admin, HoD, project manager, team member, requester), no multi-tenancy. Requesters can create an account using Google sign-in or email/password without a NIC email/domain restriction. Admin sets up HoD accounts at division scope and PM/team-member accounts for a project. PMs may add team members to managed projects; HoD appointment of a PM remains separate. Admin cannot access project records. Next.js, TypeScript, selected Better Auth, Redux Toolkit and Axios, Drizzle ORM with Neon PostgreSQL, private evidence storage, and a planned background worker. Development and production are the only persistent environments.
 
 The contract covers mandatory pilot capabilities, including Agile planning and recovery. Optional voice, known issues, guidance, exports and defect measures remain gated by PRD decisions. It excludes billing, AI intelligence, public SDK endpoints, automatic recovery feeds and integrations with the existing NIC Service Desk.
 
@@ -57,7 +57,9 @@ Work item list and board use the same endpoint and filters; grouping into column
 
 ### 3.1 Session boundary
 
-Better Auth is selected for application-managed sessions. Mount its configured handlers at `/api/auth/*` separately from this versioned business API. Its sign-in, sign-out and recovery contracts are owned by the selected library and enabled identity configuration. D-02 must be approved before choosing sign-in methods or enabling signup/recovery flows.
+Better Auth is selected for application-managed sessions. Mount its configured handlers at `/api/auth/*` separately from this versioned business API. Its sign-in, sign-out and recovery contracts are owned by the selected library and enabled identity configuration. Google sign-in and email/password account creation are selected for requesters; email verification is not required for email/password accounts. Those users can request a one-time reset link at their registered email; it expires after 30 minutes and can be resent once per minute, up to five times per hour. Google users recover through Google. Users who lose access to their email account recover it through that email provider; NICdesk has no manual email-account recovery. Revoke existing sessions after reset and use safe responses that do not reveal whether an account exists.
+
+Requesters can create accounts with Google sign-in or email/password and have no NIC email/domain restriction. The Admin provisions HoD accounts at division scope and PM/team-member accounts for a project. The PM can add an existing eligible account to a managed project, granting access immediately without a separate membership acceptance. PM account setup does not itself appoint that PM to a project; the HoD performs that appointment. A trusted system owner manually provisions the first Admin. Admin account provisioning does not grant access to tickets, project data or private evidence.
 
 The browser uses the same-origin session cookie; do not put session tokens into Redux Toolkit, local storage, or Axios logs. Apply secure cookie settings in HTTPS production, verify request origin/CSRF protections for state-changing requests, and deny unknown sessions. Keep CORS restricted to the same origin for the pilot. The OpenAPI cookie name represents the standard Better Auth cookie configuration; confirm actual configured secure prefix/name at integration.
 
@@ -65,14 +67,15 @@ The browser uses the same-origin session cookie; do not put session tokens into 
 
 | Context | Accessible interface |
 | --- | --- |
-| Requester (personal) | `/me/projects`, `/me/invitations`, `/me/tickets`, personal evidence, publications, actions/notices. Staff may use this personal context independently of staff privileges. |
-| Head of Division | Project creation and management, manager appointment/transfer, aggregate reports and escalation responses. No automatic access to private conversations or evidence. |
+| Admin | Create/setup HoD, PM and team-member accounts with the intended scope. No ticket, project or private evidence access through the Admin role. |
+| Requester (personal) | `/me/projects`, `/me/tickets`, personal evidence, publications, actions/notices. Staff may use this personal context independently of staff privileges. |
+| Head of Division | Project creation and management, manager appointment/transfer, aggregate reports, escalation responses and attached files in division projects. No private conversation access. |
 | Project manager | Managed project triage, membership, priorities, assignments, planning, review, delivery, recovery and authorized reporting. |
-| Team member | Authorized shared project work, estimates, blockers, dependencies, submission for review and relevant history. No independent private requester evidence, priority confirmation or release approval. |
+| Team member | Authorized shared project work, estimates, blockers, dependencies, submission for review, relevant history and attached files in their project. No private conversation access, priority confirmation or release approval. |
 
-Every OpenAPI operation lists candidate roles in `x-roles` and SRS requirements in `x-srs`. Cross-cutting access, privacy and command requirements apply via `x-common-srs`. These are maximum intended contexts, **not** authorization grants. Determine identity, current project membership, owner/assignee relationship, record status and permitted audience on every protected request. The requester context on `/me/tickets` and `/me/invitations` applies to every signed-in eligible account, including staff.
+Every OpenAPI operation lists candidate roles in `x-roles` and SRS requirements in `x-srs`. Cross-cutting access, privacy and command requirements apply via `x-common-srs`. These are maximum intended contexts, **not** authorization grants. Determine identity, current project membership, owner/assignee relationship, record status and permitted audience on every protected request. The requester context on `/me/tickets` applies to every signed-in eligible account that has requester access, including staff; the Admin role does not automatically grant ticket access.
 
-Only the managing PM can use staff ticket detail and conversation endpoints. D-06/S-01 approval and a revised contract would be required for selected member access. Personal reports remain accessible to their requester. The `workspace` parameter on personal/staff notice and obligation queries separates those contexts. Saved links, downloads, reports and receipt lookups recheck current access. Missing/inaccessible private references produce the same safe 404 response.
+Only the managing PM can use staff ticket detail and conversation endpoints. The requester can access their own evidence; the HoD, PM and project team members can access attached evidence within their authorized project, without gaining private conversation access. Saved links, downloads, reports and receipt lookups recheck current access. Missing/inaccessible private references produce the same safe 404 response.
 
 ## 4. Write operations and reconciliation
 
@@ -96,7 +99,6 @@ A receipt belongs to the original actor. Other participants obtain pending refer
 
 | Read | Next action |
 | --- | --- |
-| Personal invitations | Accept using the invitation's project ID and membership revision. PM invite and remove use the project revision. |
 | Staff ticket detail | Use `reopenRequestRef` and `reopenReason` to review a request. Use `clarificationRef` to withdraw the open question. These fields are null when resolved. |
 | Work detail | The PM reviews `pendingReview.resultSummary` and `pendingReview.evidenceRef` before accepting the same result or rejecting it. Use `pendingReassignment.requestRef` to confirm an assignee change. |
 | Work detail at capacity | The assignee reads the current `exceptionRef` after PM approval and sends it with `start`. |
@@ -135,9 +137,8 @@ Paths below are relative to `/api/v1`. The complete per-operation details, field
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/me` | Read current account and authorized workspace contexts |
+| POST | `/admin/accounts` | Admin sets up a HoD, PM or team-member account |
 | GET | `/me/projects` | List eligible requester contexts |
-| GET | `/me/invitations` | List my pending team invitations |
-| POST | `/me/invitations/{projectId}/acceptance` | Accept my current team invitation |
 | GET | `/projects` | List authorized projects |
 | POST | `/projects` | Create project |
 | GET | `/projects/{projectId}` | Read project |
@@ -145,8 +146,8 @@ Paths below are relative to `/api/v1`. The complete per-operation details, field
 | POST | `/projects/{projectId}/manager-transfers` | Appoint or replace PM |
 | POST | `/projects/{projectId}/archival` | Archive after authorized handover checks |
 | GET | `/projects/{projectId}/members` | Read authorized project membership |
-| GET | `/projects/{projectId}/eligible-accounts` | Find approved candidates for appointment/invitation |
-| POST | `/projects/{projectId}/membership-changes` | Invite or remove project member |
+| GET | `/projects/{projectId}/eligible-accounts` | Find eligible accounts to appoint or add |
+| POST | `/projects/{projectId}/membership-changes` | Add an eligible account or remove a project member; adding grants access immediately |
 | GET | `/projects/{projectId}/policy` | Read effective approved project policy |
 | POST | `/projects/{projectId}/policies` | Record a version of approved project settings |
 | GET | `/command-receipts/{attempt}` | Reconcile a command under current access |
@@ -172,11 +173,11 @@ Paths below are relative to `/api/v1`. The complete per-operation details, field
 | --- | --- | --- |
 | POST | `/me/projects/{projectId}/evidence` | Upload one private evidence object |
 | GET | `/me/projects/{projectId}/evidence/{evidenceId}` | Read scoped evidence validation status |
-| GET | `/me/projects/{projectId}/evidence/{evidenceId}/content` | Retrieve authorized clean evidence |
+| GET | `/me/projects/{projectId}/evidence/{evidenceId}/content` | Retrieve authorized validated evidence |
 | POST | `/me/projects/{projectId}/evidence/{evidenceId}/withdrawal` | Withdraw unattached upload before sending |
 | POST | `/projects/{projectId}/evidence` | Upload one private evidence object |
 | GET | `/projects/{projectId}/evidence/{evidenceId}` | Read scoped evidence validation status |
-| GET | `/projects/{projectId}/evidence/{evidenceId}/content` | Retrieve authorized clean evidence |
+| GET | `/projects/{projectId}/evidence/{evidenceId}/content` | Retrieve authorized validated evidence |
 | POST | `/projects/{projectId}/evidence/{evidenceId}/withdrawal` | Withdraw unattached upload before sending |
 
 ### Ticket handling and communication
@@ -411,7 +412,7 @@ The report representation includes scope, period, as-of time, time zone, policy 
 
 ### 7.6 Evidence handling
 
-An authorized uploader submits one file to the appropriate personal or staff `evidence` endpoint as multipart form data (`file`, `kind`, `audience`). The server returns an opaque evidence reference in the receipt. The client reads validation state and attaches eligible evidence references to a ticket or message. Reconcile the same upload attempt and content fingerprint after interruption. Only clean, authorized evidence is downloadable through the content endpoint. Pending/rejected evidence remains inaccessible; failed optional uploads do not block valid text submission. Maximum size, formats, recording and retention remain subject to D-06.
+An authorized uploader submits one file to the appropriate personal or staff `evidence` endpoint as multipart form data (`file`, `kind`, `audience`). The server returns an opaque evidence reference in the receipt. The client reads validation state and attaches eligible evidence references to a ticket or message. Reconcile the same upload attempt and content fingerprint after interruption. Only validated, authorized evidence is downloadable through the content endpoint. Pending/rejected evidence remains inaccessible; failed optional uploads do not block valid text submission. Allowed file formats are JPG, PNG, PDF, DOCX and XLSX, up to 5 MB each. A ticket can have no more than three attached files total, including files attached later in its conversation. Delete attached files six months after ticket closure unless an approved legal or records hold applies. Voice/audio upload is disabled for the pilot.
 
 ## 8. Review and verification
 
@@ -419,12 +420,12 @@ An authorized uploader submits one file to the appropriate personal or staff `ev
 
 | Item | Contract consequence |
 | --- | --- |
-| D-02 / S-01 | Better Auth enabled methods, provisioning, recovery, eligible identity directory and archived handover must be approved. No public signup method assumed. |
+| D-02 / S-01 | Google sign-in and email/password are selected for requester account creation, without email verification or NIC email/domain restriction. The reset link expires after 30 minutes with the approved resend limit. A trusted system owner manually provisions the first Admin; formal reviewer approval remains pending. |
 | D-03, D-04 / S-02 | Calendars, service target policies, priority criteria, WIP limits, sprint policy and allowed policy editors remain subject to review. No unsupported hardcoded limits. |
 | D-05 / S-02 | Rating options, closure/reminder rules and follow-up remain undecided. Administrative closure must remain disabled until approved. |
-| D-06, D-08 | File limits, recording, private sharing, publications and exports require approval; optional capabilities stay disabled by default. |
+| D-06, D-08 | File access/retention rules apply as approved; voice recording is disabled for the pilot. Ticket updates also trigger email notifications, with private content kept in NICdesk behind a secure link. Other optional capabilities stay disabled unless approved. |
 | D-07 / S-04 | Report observation and correction presentation follow approved versioned policy. |
-| Existing database baseline | Migration 0001 supports invitation revisions, reversible links and late access. See [LLD §3](LLD.md#3-access-and-intake) for pending decisions. PB-03 owns the separate auth migration. Review mentions, optional defect attribution and policy shapes before enabling them. |
+| Existing database baseline | Verified migration 0001 currently models pending project invitations and acceptance. The approved direct-access rule needs a new reviewed migration to grant active membership immediately and remove the obsolete acceptance transition. Keep the verified migration immutable. PB-03 owns the separate auth migration. |
 
 The proposed v1 paths, JSON naming, decimal-string revisions, cursor pagination and command header are interface design decisions proposed here for review. They do not introduce a new product feature. If an operation cannot be supported by approved policies or schema, review the design before enabling it. Do not simply fabricate data or expose raw rows.
 
@@ -436,7 +437,7 @@ Use the OpenAPI description to generate or import contract tests when implementa
 - Test allowed roles, cross-project denial, requester/staff view isolation, saved links and revoked access.
 - Reconcile an interrupted ticket submission; reject same attempt with different input.
 - Race two work starts for the final slot; verify stale revision rejection and correct role-scoped P1 exception.
-- Accept an invitation, revoke and re-invite. Reject the old revision and another user's invitation.
+- Add a member and verify immediate access; remove the member and verify revocation; re-add and verify a new membership revision.
 - Test PM and assignee decisions from fresh sessions using only their authorized reads.
 - Verify partial availability, duplicate confirmation and later access without extra credit.
 - Reject estimates without units and stale active-sprint edits. Read back the closed retrospective.

@@ -58,11 +58,13 @@ erDiagram
 | `account` | `id` | Approved identity by issuer and subject. No password or sign-in token. |
 | `division` | `id` | The single permitted row has ID 1 and names the Head of Division (HoD). |
 | `project` | `id` | Unique code, named zone, status, current project manager (PM) and write revision. |
-| `project_member` | `P + account_id` | Invitation or membership. Each transition increments the revision. Re-invitation reuses the row. |
+| `project_member` | `P + account_id` | Active project membership or removal. PM addition grants access immediately; each transition increments the revision. |
 | `policy_version` | `P + version` | Effective calendar, zone and reviewed settings. Earlier versions remain readable. |
 | `command_receipt` | `id` | Replay result for an actor, scope, operation and attempt. Division actions have a null project. |
 
-Requesters need no staff membership. Project ownership and membership are separate; historical authorship remains unchanged.
+Requesters need no staff membership. Project ownership and membership are separate; historical authorship remains unchanged. The current verified database schema still requires a new membership to start in `invited` state; the direct-access decision requires a new reviewed migration before implementation. Keep migration 0001 and the verified standalone schema baseline immutable until that migration is prepared.
+
+The system-level Admin role is separate from project membership and HoD/project ownership. Admin can set up HoD, PM and team-member accounts but receives no ticket or project-data access from that role. The current baseline has no persisted system-role assignment for Admin; PB-03 must add a reviewed, audited mapping for that role before enabling the Admin workflow. A trusted system owner manually provisions the first Admin; do not infer Admin from a browser claim or allow an account to assign this role to itself.
 
 ### 2.2 Tickets, incidents and cases
 

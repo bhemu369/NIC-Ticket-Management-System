@@ -31,7 +31,7 @@ A configured foundation or a prototype is not a completed product capability. Ba
 
 ### Scope and priority
 
-- **Must:** Complete the mandatory one-project pilot scope, including the four agreed roles, feedback, work management, Scrumban delivery, recovery, knowledge and reporting.
+- **Must:** Complete the mandatory one-project pilot scope, including the five agreed roles (requester, team member, PM, HoD and Admin), feedback, work management, Scrumban delivery, recovery, knowledge and reporting.
 - **Should:** Consider optional voice input, known issues, published guidance, filtered exports and defect reporting after protecting the mandatory pilot scope. Enable only under approved policy.
 - **Future:** Embedded feedback SDK, approved application success signals and cross-project dependency analysis. Preserve the SRS compatibility boundaries; do not implement these capabilities now.
 
@@ -105,11 +105,11 @@ Existing mandatory prototypes are marked In progress even where subsequent integ
 | ID | Status | Story or deliverable | PRD | Depends on | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
 | PB-01 | Done | **Engineering foundation.** Verify development migration 0001, private evidence access and environment safeguards. Review schema and contract gaps before implementation. | PR-32, PR-33 | — | Development baseline checks pass; document discrepancies and remediation. V-18, V-22 contribute to later readiness. See [PB-01 verification](verification/PB-01-VERIFICATION.md). |
-| PB-02 | Planned | **Pilot and identity decisions.** Confirm the eligible project, intake route, role provisioning, access recovery and evidence policy with designated reviewers. | PR-03, PR-04; D-01, D-02, D-06 | — | Record approvals and unresolved decisions; do not use live identities until authorized. |
-| PB-03 | In progress | **Authentication (Prototype).** As a user, I can sign in, recover access and sign out using the approved mechanism. Migrate Better Auth identity and session tables in a separate auth schema. Map verified issuer and subject to the domain account. Replace mock sign-in. | PR-03 | PB-01, PB-02 | V-01: verify account mapping, session revocation and sign-out. Verify role checks with PB-04. |
+| PB-02 | In review | **Pilot and identity decisions.** Confirm the eligible project, intake route, role provisioning, access recovery and evidence policy with designated reviewers. | PR-03, PR-04; D-01, D-02, D-06 | — | User decisions and unresolved reviewer items are recorded; do not use live identities until authorized. See [PB-02 decision record](verification/PB-02-DECISION-RECORD.md). |
+| PB-03 | In progress | **Authentication (Prototype).** As a user, I can sign in, recover access and sign out using the approved mechanism. Migrate Better Auth identity and session tables in a separate auth schema. Map verified issuer and subject to the domain account. Replace mock sign-in. | PR-03 | PB-01, PB-02 | V-01, V-24: verify requester Google and email/password sign-in, Admin account setup, session revocation and sign-out. Verify role checks with PB-04. |
 | PB-04 | Planned | **Authorization.** As a requester or staff member, I can access only information allowed for my current role and project. | PR-04 | PB-03 | V-01, V-18: cross-project and private-record disclosures are denied. |
 | PB-05 | Planned | **Reliable commands and client integration.** Introduce shared safe-write, audit, revision and receipt behavior; use the selected Axios and Redux Toolkit conventions where needed for real client flows. | PR-06, PR-32 | PB-01, PB-04 | V-03, V-19: repeated and stale commands do not corrupt records; interface matches the API contract. |
-| PB-06 | Planned | **Projects and membership.** As HoD or PM, I can manage eligible projects and members within my authority, with responsibility preserved when roles change. | PR-01, PR-02 | PB-04, PB-05 | V-01, V-02: test invite, acceptance, stale re-invitation, transfer, revocation, uniqueness and archival. |
+| PB-06 | Planned | **Projects and membership.** As HoD or PM, I can manage eligible projects and members within my authority, with responsibility preserved when roles change. | PR-01, PR-02 | PB-04, PB-05 | V-01, V-02: test immediate member access, duplicate prevention, removal/re-add revisions, transfer, revocation and archival. Add a reviewed migration to replace the current invitation-acceptance database rule. |
 
 ### M1 · Ticket intake and triage
 
@@ -246,7 +246,7 @@ Track team-level throughput, cycle time, work item age and WIP, plus planned-ver
 | Gate | Required evidence |
 | --- | --- |
 | Scope and policy | PRD D-01–D-08 and SRS S-01–S-04 reviewed and resolved for the selected scope, including optional features that remain disabled. |
-| Functional acceptance | All mandatory PR requirements delivered; PRD AC-01–AC-09 demonstrated. Execute SRS V-01–V-23 as applicable, including mandatory fallbacks when optional features are off. Record results and reviewers. |
+| Functional acceptance | All mandatory PR requirements delivered; PRD AC-01–AC-10 demonstrated. Execute SRS V-01–V-28 as applicable, including mandatory fallbacks when optional features are off. Record results and reviewers. |
 | Security and quality | Authorized access, privacy, accessibility, concurrency and approved performance targets verified using controlled data. No unresolved issue that makes live use unsafe or blocks a mandatory acceptance outcome. |
 | Production and operations | Approve hosting/data location, credential separation, production migration and release controls, backup and restoration exercise, evidence protection, monitoring and worker operation. Reserve the production branch for authorized release only. |
 | Pilot readiness | Confirm the project, participant provisioning, responsible support and escalation contacts, onboarding guidance, rollback/incident procedure and stakeholder authorization. |

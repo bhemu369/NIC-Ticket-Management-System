@@ -39,9 +39,9 @@ This document defines component boundaries and technology decisions. The [LLD](L
 
 ## 2. System context
 
-The requester portal and staff workspace share the application. The four roles and their project-specific permissions are defined in [SRS §2.2](SRS.md#22-role-boundaries). There is no tenant layer.
+The requester portal and staff workspace share the application. The five roles and their project-specific permissions are defined in [SRS §2.2](SRS.md#22-role-boundaries). Admin sets up accounts and their division/project scope but cannot access project records. PM appointment remains a HoD decision. There is no tenant layer.
 
-The pilot operates without external project integrations. It may provide approved guidance to the existing NIC Service Desk but does not exchange records with it. Official cut-offs come from approved sources outside this system.
+NICdesk has no relationship or integration with the separate NIC Service Desk. Hunar Punjab pilot tickets are created and handled in NICdesk. Official cut-offs come from approved sources outside this system.
 
 Retain intake origin and confirmation source so a future embedded feedback SDK can reuse the intake module. Automated recovery signals and cross-project correlation remain deferred.
 
@@ -120,7 +120,7 @@ sequenceDiagram
     J->>D: Record notice and job completion
 ```
 
-An **obligation** is the PM's actual outstanding action, visible in the project queue. A **notice** is the alert that draws attention to it. The **outbox** is a database-backed list of pending tasks saved in the same transaction as the business change. If the worker is unavailable, the PM's action still exists and the task can be retried later.
+An **obligation** is the PM's actual outstanding action, visible in the project queue. A **notice** is the in-app alert that draws attention to it. Ticket updates also send email notifications with a secure link; keep private report text and evidence in NICdesk. The **outbox** is a database-backed list of pending tasks saved in the same transaction as the business change. If the worker is unavailable, the PM's action still exists and the task can be retried later.
 
 ### Other architectural guarantees
 
@@ -141,7 +141,7 @@ Authentication establishes who the user is. Authorization establishes what that 
 
 - Establish identity with application-managed Better Auth. Check current project membership, role, resource relationship and audience on each protected operation. Restrict reads before filtering or aggregation. Do not expose private record existence or use shared caches for protected responses.
 - Use dedicated database identities: pooled TLS runtime access for the web and planned worker; direct owner access only for migrations. No browser database or bucket access with service credentials.
-- Invitations grant team access only after acceptance. Only the PM handles private tickets on the staff side. Keep requester conversations separate from staff notes. HoD aggregate oversight does not grant access to private evidence. Optional exports and guidance require access checks and approved audience.
+- The PM's project-member add action grants access immediately; there is no acceptance step. Only the PM handles private ticket details and requester conversations on the staff side. The HoD, PM and project team members can access attached files within their authorized project, but this does not grant conversation access. Keep requester conversations separate from staff notes. Optional exports and guidance require access checks and approved audience.
 - Quarantine files until validated. Store generated immutable object keys and metadata in PostgreSQL; file bytes remain private. Restrict each download to authorized, validated objects. Keep text intake available if evidence fails.
 - Use encrypted transport and storage, secret management, protected history and approved retention/holds. Exclude secrets and private content from logs and alerts.
 
