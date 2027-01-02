@@ -2,7 +2,7 @@
 
 **Entity–Relationship Diagram & Database Schema** · NIC-PTM-ERD v0.7 · 1 January 2027 · Draft for engineering review
 
-**Inputs** — [SRS](SRS.md) · [HLD](HLD.md) · [LLD](LLD.md) · **Schema baseline** — 0000–0001
+**Inputs** — [SRS](SRS.md) · [HLD](HLD.md) · [LLD](LLD.md) · **Schema baseline** — 0000–0002
 
 [Model](#1-model-at-a-glance) · [Relationships](#2-relationships-and-data-dictionary) · [Integrity](#3-integrity-and-ownership) · [Operations](#4-indexes-security-and-retention) · [Verification](#5-verification-and-handoff)
 
@@ -21,11 +21,11 @@ Each NIC project owns its records. The model separates the submitted ticket, sha
 
 This is why the database cannot use a single ticket status to represent every outcome.
 
-**Schema authority:** [schema.sql](schema.sql) contains the PostgreSQL 18 installation through [migration 0001](../database/migrations/0001_workflow_contracts.sql) for columns, types, constraints, indexes, triggers and views. The diagrams and dictionary explain the model without repeating SQL. See the [SRS](SRS.md) for behavior and [LLD](LLD.md) for execution.
+**Schema authority:** [schema.sql](schema.sql) contains the PostgreSQL 18 installation through [migration 0002](../database/migrations/0002_identity.sql) for columns, types, constraints, indexes, triggers and views. The diagrams and dictionary explain the model without repeating SQL. See the [SRS](SRS.md) for behavior and [LLD](LLD.md) for execution.
 
 ### Reading the model
 
-Each ERD view focuses on one business area. The same table may appear in multiple views; it is still a single table in the database. The dictionary covers all 37 tables and the view. The executable SQL specifies the complete foreign keys and constraints.
+Each ERD view focuses on one business area. The database contains 40 domain tables, one view and five identity tables. The executable SQL specifies the complete foreign keys and constraints.
 
 | Notation | Meaning |
 | --- | --- |
@@ -64,11 +64,12 @@ erDiagram
 
 Requesters need no staff membership. Project ownership and membership are separate. Role changes preserve historical authorship.
 
-**Proposed changes beyond 0001** — [PB-02](verification/PB-02-DECISION-RECORD.md) defines the development policy. Cumulative migrations are still required. The following changes are absent from the current schema.
+Migration 0002 adds `admin_assignment` for the single Admin, `staff_eligibility` for the intended role and scope, and `participant` for approved personal access. The separate `auth` schema holds Better Auth users, credentials, sessions, verification records and reset request digests.
+
+**Remaining changes** — [PB-02](verification/PB-02-DECISION-RECORD.md) defines the development policy.
 
 | Backlog | Data required if approved |
 | --- | --- |
-| PB-03 | Separate auth identities and sessions, an audited Admin assignment and scoped staff eligibility. The provisioned account is distinct from active PM and member assignments. |
 | PB-06 | A new migration for direct activation and reactivation. Preserve active and removed rows, resolve outstanding invitations without granting access, and retain revision history. Update the Drizzle mappings, fixture and standalone schema together. |
 
 ### 2.2 Tickets, incidents and cases
@@ -243,7 +244,7 @@ Use typed columns for references, states and times; validate versioned policy, a
 
 - **High-use queries.** Start with `ticket_mine` for requester history, `ticket_triage` for PM queues, `link_impact` for incident counts and `work_wip` for unfinished work. `scope_history` and `case_history` support ordered reconstruction. Verify query plans with the SRS reference workload before adding indexes.
 - **Worker access.** `jobs_ready` and `jobs_expired` separate scheduled work from expired leases. Recheck claim ownership and recipient permissions before recording an effect. The queue stores references, never raw evidence.
-- **Database access.** The schema migration creates no logins. The separate [runtime grant script](../database/grants.sql) applies restricted grants to existing web and worker identities. Restrict the schema owner to deployment. The domain account maps to application-managed auth identities; Better Auth identity/session tables are a separate future migration, not part of this baseline. The proposal relies on the server authorization layer. It includes no row-level security policies or browser database access.
+- **Database access.** The schema migration creates no logins. The separate [runtime grant script](../database/grants.sql) applies restricted grants to existing web and worker identities. Restrict the schema owner to deployment. The domain account maps to application-managed auth identities. Only the web runtime receives access to the auth schema. The proposal relies on the server authorization layer. It includes no row-level security policies or browser database access.
 - **Retention.** The database records holds and closure history. The proposed period in [SRS IN-07](SRS.md#evidence-access-and-retention) is an application policy. Neither runtime role has row deletion privileges. Plan a controlled purge of object bytes, reconcile metadata and holds, and preserve audit history. Archiving triggers no deletion.
 
 ## 5. Verification and handoff

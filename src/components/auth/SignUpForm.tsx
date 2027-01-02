@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button, InputField, PasswordField, SelectField } from "@/components/ui";
-import { USER_ROLES } from "@/config/roles";
-import type { UserRole } from "@/types";
+import { Button, InputField, PasswordField } from "@/components/ui";
+import { useAuth } from "./useAuth";
 
 interface SignUpFormProps {
 	onSignIn: () => void;
@@ -12,21 +11,22 @@ interface SignUpFormProps {
 export function SignUpForm({ onSignIn }: SignUpFormProps) {
 	const [fullName, setFullName] = useState("");
 	const [email, setEmail] = useState("");
-	const [role, setRole] = useState<UserRole>("requester");
+	const { busy, error, credentials, google } = useAuth();
 	const [password, setPassword] = useState("");
 
 	return (
-		<section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
+		<form onSubmit={credentials} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
 			<div className="flex flex-col gap-1">
 				<h3 className="font-title text-title-md text-light-on-surface">Create an account</h3>
 				<p className="font-body text-body-sm text-light-on-surface-variant">
-					Register with your email and password to submit and track private reports.
+					Register as a requester. Pilot access requires individual approval.
 				</p>
 			</div>
 
 			<div className="flex flex-col gap-3">
 				<InputField
 					id="signup-name"
+					name="name" required pattern={".*\\S.*"}
 					type="text"
 					autoComplete="name"
 					label="Full name"
@@ -37,6 +37,7 @@ export function SignUpForm({ onSignIn }: SignUpFormProps) {
 
 				<InputField
 					id="signup-email"
+					name="email" required
 					type="email"
 					autoComplete="email"
 					label="Email address"
@@ -47,6 +48,7 @@ export function SignUpForm({ onSignIn }: SignUpFormProps) {
 
 				<PasswordField
 					id="signup-password"
+					name="password" required minLength={8} maxLength={128}
 					autoComplete="new-password"
 					label="Password"
 					placeholder="Create a strong password"
@@ -54,16 +56,10 @@ export function SignUpForm({ onSignIn }: SignUpFormProps) {
 					onChange={(event) => setPassword(event.target.value)}
 				/>
 
-				<SelectField
-					id="signup-role"
-					label="Role"
-					options={USER_ROLES}
-					value={role}
-					onChange={(event) => setRole(event.target.value as UserRole)}
-				/>
 			</div>
 
 			<Button
+				type="submit" disabled={busy}
 				variant="primary"
 				size="lg"
 				fullWidth
@@ -87,6 +83,8 @@ export function SignUpForm({ onSignIn }: SignUpFormProps) {
 			>
 				Create account
 			</Button>
+			<Button variant="secondary" disabled={busy} onClick={google}>Continue with Google</Button>
+			{error && <p role="alert">{error}</p>}
 
 			<div className="pt-3 border-t border-light-outline-variant flex items-center justify-center gap-1">
 				<span className="font-body text-body-sm text-light-on-surface-variant">Already have an account?</span>
@@ -98,6 +96,6 @@ export function SignUpForm({ onSignIn }: SignUpFormProps) {
 					Sign in
 				</button>
 			</div>
-		</section>
+		</form>
 	);
 }

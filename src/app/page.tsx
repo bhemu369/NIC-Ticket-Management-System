@@ -1,7 +1,17 @@
+import { Suspense } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { identity } from "@/lib/auth/service";
+import { AccountPanel } from "@/components/auth/AccountPanel";
+
+async function Account() {
+  const actor = await identity(await headers()).catch(() => undefined);
+  if (actor === undefined) return <p>Authentication unavailable. <a href="/login">Try again</a></p>;
+  if (!actor) redirect("/login");
+  return <AccountPanel name={actor.displayName} admin={actor.admin}
+    participant={actor.participant} staff={actor.staff} />;
+}
+
 export default function Home() {
-	return (
-		<main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-			Hello World
-		</main>
-	);
+  return <Suspense fallback={<p>Checking your account…</p>}><Account /></Suspense>;
 }

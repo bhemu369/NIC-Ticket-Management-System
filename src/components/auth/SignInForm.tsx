@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "./useAuth";
 import { Button, InputField, PasswordField } from "@/components/ui";
 
 interface SignInFormProps {
@@ -11,9 +12,10 @@ interface SignInFormProps {
 export function SignInForm({ onForgotPassword, onCreateAccount }: SignInFormProps) {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const { busy, error, credentials, google } = useAuth();
 
 	return (
-		<section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
+		<form onSubmit={credentials} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
 			<div className="flex flex-col gap-1">
 				<h3 className="font-title text-title-md text-light-on-surface">Email &amp; password sign-in</h3>
 				<p className="font-body text-body-sm text-light-on-surface-variant">
@@ -24,6 +26,7 @@ export function SignInForm({ onForgotPassword, onCreateAccount }: SignInFormProp
 			<div className="flex flex-col gap-3">
 				<InputField
 					id="signin-email"
+					name="email" required
 					type="email"
 					autoComplete="email"
 					label="Email address"
@@ -34,6 +37,7 @@ export function SignInForm({ onForgotPassword, onCreateAccount }: SignInFormProp
 
 				<PasswordField
 					id="signin-password"
+					name="password" required
 					autoComplete="current-password"
 					label="Password"
 					placeholder="Enter your password"
@@ -52,6 +56,7 @@ export function SignInForm({ onForgotPassword, onCreateAccount }: SignInFormProp
 			</div>
 
 			<Button
+				type="submit" disabled={busy}
 				variant="primary"
 				size="lg"
 				fullWidth
@@ -74,6 +79,8 @@ export function SignInForm({ onForgotPassword, onCreateAccount }: SignInFormProp
 			>
 				Sign in
 			</Button>
+			<Button variant="secondary" disabled={busy} onClick={google}>Continue with Google</Button>
+			{error && <p role="alert">{error}</p>}
 
 			<div className="pt-3 border-t border-light-outline-variant flex items-center justify-center gap-1">
 				<span className="font-body text-body-sm text-light-on-surface-variant">New to NICdesk?</span>
@@ -85,6 +92,6 @@ export function SignInForm({ onForgotPassword, onCreateAccount }: SignInFormProp
 					Create an account
 				</button>
 			</div>
-		</section>
+		</form>
 	);
 }

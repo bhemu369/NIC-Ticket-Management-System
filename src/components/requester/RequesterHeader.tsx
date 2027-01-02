@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 	{ href: "/requester/new", label: "Report a problem" },
 ];
 
-export function RequesterHeader() {
+export function RequesterHeader({ name }: { name: string }) {
 	const pathname = usePathname();
 
 	return (
@@ -80,11 +80,12 @@ export function RequesterHeader() {
 
 				<div
 					className="w-8 h-8 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center font-label text-label-sm shrink-0"
-					title={REQUESTER_PROFILE.name}
-					aria-label={REQUESTER_PROFILE.name}
+					title={name}
+					aria-label={name}
 				>
-					{REQUESTER_PROFILE.initials}
+					{name.slice(0, 2).toUpperCase()}
 				</div>
+				<Link href="/">Account</Link>
 			</div>
 		</header>
 	);

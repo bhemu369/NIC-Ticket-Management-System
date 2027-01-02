@@ -30,7 +30,7 @@ Names are illustrative internal functions, not API endpoints or fixed signatures
 - Use the shared Node-compatible `@neondatabase/serverless` WebSocket pool and `drizzle-orm/neon-serverless` adapter for interactive transactions. Its configurable default is five connections per process; budget across replicas and close clients when a worker drains. Revisit pooling for request-scoped runtimes.
 - Next.js server code imports `@/lib/db` or `@/lib/storage` (server-only entry points). The Node worker and smoke tests use their corresponding `client.ts` modules directly. Return authorized business values, not unrestricted database rows; keep domain rules independent of Drizzle types.
 - Use typed queries and parameterized SQL for locks, queue claims and aggregations. Allowlist dynamic sort columns. Follow the [README migration workflow](../README.md#database-maintenance) and restricted [grants](../database/grants.sql); do not generate or push the physical schema from query-only mappings.
-- Better Auth is planned, not deployed. Migrate its identity/session tables separately in a dedicated auth schema with web identity access. Map verified issuer/subject to `ptm.account(issuer, subject_ref)`, not the Better Auth credential account table. Derive current project permissions from domain records.
+- Migration 0002 installs Better Auth identities and sessions in the dedicated auth schema. Map the authenticated user ID to `ptm.account(issuer, subject_ref)` with issuer `better-auth`. Derive current project permissions from domain records.
 
 ### Shared command contract
 

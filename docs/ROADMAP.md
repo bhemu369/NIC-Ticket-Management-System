@@ -21,10 +21,10 @@ NICdesk's own project backlogs, boards, sprints and Agile metrics are product fe
 | Area | State on 1 January 2027 |
 | --- | --- |
 | Application foundation | Next.js, React, TypeScript and Tailwind CSS configured. |
-| Data and evidence | Neon development baseline and private storage client configured. Migration 0001, runtime grants and the private bucket round trip are verified on development. |
-| User experience | Sign-in and requester screens are mock-data prototypes; they are not authenticated or persistent workflows. |
+| Data and evidence | Neon development migrations through 0002 and runtime grants verified. Private bucket round trip verified in PB-01. |
+| User experience | Sign-in, recovery and staff setup are implemented. Requester screens use prototype data behind the participant check. |
 | Engineering contracts | PRD, SRS, HLD, LLD, ERD, schema and API/OpenAPI drafts are available for review. |
-| Application services | Better Auth, Redux Toolkit, Axios, real business endpoints, staff workflows and background processing are planned. |
+| Application services | Better Auth and the identity endpoints are implemented. Redux Toolkit, Axios, ticket workflows and background processing are planned. |
 | Production | Production database branch reserved; deployment and approval are pending. |
 
 A configured foundation or a prototype is not a completed product capability. Backlog status must reflect working, verified behavior.
@@ -55,7 +55,7 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 - **Last updated** — 1 January 2027
 - **Current milestone** — M0 · Foundation and access
-- **Current focus** — PB-03 authentication. [PB-02](verification/PB-02-DECISION-RECORD.md) is complete for development decisions. Production authorization remains at M4. The existing sign-in screen is a prototype.
+- **Current focus** — PB-03 authentication review. Complete Google callback and Resend delivery checks with development credentials. Production authorization remains at M4.
 
 | Sequence | Milestone | Backlog | Status | Completed | Progress |
 | --- | --- | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 | Development through pilot readiness (M0–M4) | 2/28 | 26 | 7.1% |
 | Mandatory roadmap including pilot evaluation (M0–M5) | 2/29 | 27 | 6.9% |
 
-Progress = Done backlog items ÷ total items in the selected scope × 100, rounded to one decimal when needed. This is a count of completed items, not an estimate of work hours or release readiness. Exclude optional and future work from mandatory progress. PB-03, PB-07 and PB-09 have prototype work only. Completion credit requires acceptance evidence and Definition of Done.
+Progress = Done backlog items ÷ total items in the selected scope × 100, rounded to one decimal when needed. This is a count of completed items, not an estimate of work hours or release readiness. Exclude optional and future work from mandatory progress. PB-07 and PB-09 have prototype work only. Completion credit requires acceptance evidence and Definition of Done.
 
 A milestone is Done after its backlog and exit evidence are complete. The sequence advances to the next unfinished milestone; independent work and prototypes in later milestones can coexist with the current milestone.
 
@@ -106,7 +106,7 @@ Existing mandatory prototypes are marked In progress even where subsequent integ
 | --- | --- | --- | --- | --- | --- |
 | PB-01 | Done | **Engineering foundation.** Verify development migration 0001, private evidence access and environment safeguards. Review schema and contract gaps before implementation. | PR-32, PR-33 | — | Development baseline checks pass; document discrepancies and remediation. V-18, V-22 contribute to later readiness. See [PB-01 verification](verification/PB-01-VERIFICATION.md). |
 | PB-02 | Done | **Pilot and access decisions.** Resolve participant eligibility, project roles, intake, recovery and file policy. | PR-03, PR-04, PR-06, PR-10, D-01, D-02, D-06 | — | Development decisions confirmed and related contracts aligned. See the [PB-02 decision record](verification/PB-02-DECISION-RECORD.md). |
-| PB-03 | In progress | **Authentication (prototype).** Replace mock sign-in. Migrate Better Auth identities and sessions separately. Map authenticated identities to domain accounts and implement Admin-controlled staff provisioning. | PR-03 | PB-01, PB-02 | V-01, V-24, V-28. Verify login, provisioning without separate staff verification, recovery, session revocation and sign-out. Complete authorization checks with PB-04. |
+| PB-03 | In review | **Authentication.** Replace mock sign-in. Migrate Better Auth identities and sessions separately. Map authenticated identities to domain accounts and implement Admin-controlled staff provisioning. | PR-03 | PB-01, PB-02 | V-01, V-24, V-28. [Verification record](verification/PB-03-VERIFICATION.md). Google callback and Resend delivery pending. Complete authorization checks with PB-04. |
 | PB-04 | Planned | **Authorization.** Enforce approved participant, project and role boundaries independently of the UI. | PR-03, PR-04 | PB-03 | V-01, V-18, V-24. Reject unauthorized staff activation, Admin self-promotion and cross-project access. Verify file permissions with PB-08. |
 | PB-05 | Planned | **Reliable commands and client integration.** Introduce shared safe-write, audit, revision and receipt behavior; use the selected Axios and Redux Toolkit conventions where needed for real client flows. | PR-06, PR-32 | PB-01, PB-04 | V-03, V-19: repeated and stale commands do not corrupt records; interface matches the API contract. |
 | PB-06 | Planned | **Projects and membership.** Implement the approved PM appointment, membership and handover rules. | PR-01, PR-02 | PB-04, PB-05 | V-01, V-02. For direct access, verify a new migration, no automatic activation of invitees, revocation, re-addition, transfer and archival. |

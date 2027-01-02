@@ -25,10 +25,10 @@ Why this architecture?
 
 | Area | Current state |
 | --- | --- |
-| Next.js UI | Prototype screens with mock data |
-| Database | PostgreSQL 18 on Neon development, 37 tables through migration 0001. See [PB-01 verification](verification/PB-01-VERIFICATION.md). |
+| Next.js UI | Authentication and staff setup with requester prototypes |
+| Database | PostgreSQL 18 on Neon development, 40 domain tables and five identity tables through migration 0002. |
 | Evidence storage | Private development bucket and server-side storage adapter configured |
-| Authentication, live ticket and staff workflows | Planned |
+| Authentication | Better Auth with email and password. Google and Resend require provider configuration. |
 | Redux Toolkit and Axios integration | Planned |
 | Background worker | Planned |
 | Production | Reserved; domain migrations not deployed |
@@ -68,7 +68,7 @@ flowchart TD
 | --- | --- |
 | UI | Next.js App Router, React, TypeScript and Tailwind CSS; Redux Toolkit for shared client state (planned). |
 | Requests | Axios for interactive same-origin business requests (planned); Server Components invoke authorized services directly. |
-| Application | Next.js server and Route Handlers enforce authorization and call business modules. Better Auth with PostgreSQL-backed sessions is selected (planned). |
+| Application | Next.js server and Route Handlers enforce authorization and call business modules. Better Auth uses PostgreSQL-backed sessions. |
 | Database | PostgreSQL 18 on Neon; Drizzle ORM for typed queries and transactions. Reviewed SQL owns physical schema changes. |
 | Evidence | One private `ticket-evidence` bucket per environment; server-side S3-compatible adapter. |
 | Worker | Planned supervised Node.js process for durable jobs, notices, validation and scheduled checks. No public listener. |

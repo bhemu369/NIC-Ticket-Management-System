@@ -51,7 +51,7 @@ async function applyGrants(client) {
 let client;
 let stage = "command selection (migrate or check)";
 try {
-  if (process.argv.length !== 3 || !["migrate", "check"].includes(command)) {
+  if (process.argv.length !== 3 || !["migrate", "check", "bootstrap-admin"].includes(command)) {
     throw new Error("Choose an explicit database command.");
   }
   stage = "development owner connection";
@@ -70,7 +70,25 @@ try {
   const { rows: [lock] } = await client.query("SELECT pg_try_advisory_lock(81270201) AS acquired");
   if (!lock.acquired) throw new Error("Another database command is running.");
 
-  if (command === "check") {
+  if (command === "bootstrap-admin") {
+    stage = "first Admin assignment";
+    const subject = process.env.ADMIN_SUBJECT_REF;
+    if (!subject?.trim()) throw new Error("Trusted identity subject required.");
+    const result = await client.query(`
+      WITH assigned AS (
+        INSERT INTO ptm.admin_assignment (account_id)
+        SELECT a.id FROM ptm.account a JOIN auth."user" u ON u.id=a.subject_ref
+        WHERE a.issuer='better-auth' AND a.subject_ref=$1 AND a.active
+          AND NOT EXISTS (SELECT FROM ptm.staff_eligibility WHERE account_id=a.id)
+          AND NOT EXISTS (SELECT FROM ptm.participant WHERE account_id=a.id)
+        RETURNING account_id
+      )
+      INSERT INTO ptm.audit_event (process_name,subject_kind,subject_ref,action,changes)
+      SELECT 'trusted-owner','account',account_id::text,'bootstrapAdmin','{"admin":true}' FROM assigned
+    `, [subject]);
+    if (result.rowCount !== 1) throw new Error("Identity unavailable.");
+    console.log("First Admin assigned and audited.");
+  } else if (command === "check") {
     stage = "schema checks (requires an empty development database with services stopped)";
     const fixture = await readFile(new URL("./tests/schema-checks.sql", import.meta.url), "utf8");
     await client.query(fixture);

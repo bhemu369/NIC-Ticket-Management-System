@@ -10,7 +10,7 @@
 
 ## 1. Purpose and scope
 
-This specification defines the planned HTTP interface used by the NICdesk requester and staff workspaces. It is design-first: the current application contains prototype screens and database adapters, but the business endpoints and authentication are not implemented yet.
+This specification defines the HTTP interface used by the NICdesk requester and staff workspaces. PB-03 implements authentication, current account context, staff provisioning and provisioning receipts.
 
 The OpenAPI document is the authoritative definition of operation IDs, methods, paths, parameters, request bodies and response schemas. This Markdown document explains common interface rules and provides a navigable catalog. Keep the two synchronized; do not copy business transition rules or metric formulas here. The SRS governs behavior, HLD governs architecture, LLD governs processing algorithms, and ERD/SQL govern storage.
 
@@ -449,6 +449,6 @@ Use the OpenAPI description to generate or import contract tests when implementa
 - Confirm report scope, policy/revision, rate population and no private data in summaries.
 - Keep optional features disabled until approved; verify core operations continue independently.
 
-No API server, auth handler, mock responses, generated client or additional service is created by this specification. Runtime contract tests are pending implementation.
+PB-03 exercises the identity endpoints with synthetic accounts. Other business endpoints remain planned.
 
 **Standards and engineering references:** [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html), [HTTP Semantics — RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html), [Problem Details — RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html), [RFC 3339 date/time](https://www.rfc-editor.org/rfc/rfc3339.html), [Better Auth Next.js integration](https://better-auth.com/docs/integrations/next). The specification uses these conventions; full interoperability and runtime conformance require implementation and contract tests.

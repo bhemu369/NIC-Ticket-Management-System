@@ -117,7 +117,7 @@ export function LoginPanel({ initialState = "default" }: LoginPanelProps) {
 				)}
 
 				<p className="font-body text-body-sm text-light-on-surface-variant text-center">
-					Need help? Contact the NIC Service Desk for account provisioning.
+					Need help? Contact your division administrator for account provisioning.
 				</p>
 			</div>
 		</main>

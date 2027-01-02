@@ -1,4 +1,4 @@
--- NIC-PTM database checks through 0001 | PostgreSQL 18
+-- NIC-PTM database checks through 0002 | PostgreSQL 18
 -- Use an empty isolated development or disposable database after all migrations. No production data.
 -- Fixture rows roll back. PostgreSQL identity sequences can still advance.
 -- SQLSTATE 23503 = foreign key, 23505 = uniqueness, 23514 = invariant.
@@ -27,6 +27,19 @@ BEGIN
         VALUES (1,'A','Alpha','Pilot','Asia/Kolkata','active',2),
             (2,'B','Beta','Check','Asia/Kolkata','active',3),
             (3,'C','Vacant','Coverage','UTC','vacant',null);
+    INSERT INTO admin_assignment(account_id) VALUES (14);
+    INSERT INTO staff_eligibility VALUES (2,1,'project_manager'), (4,1,'team_member'), (1,null,'hod');
+    INSERT INTO participant VALUES (5,1);
+    BEGIN
+        INSERT INTO staff_eligibility VALUES (6,null,'team_member');
+        RAISE EXCEPTION 'Missing staff scope accepted';
+    EXCEPTION WHEN SQLSTATE '23514' THEN rejected := rejected + 1;
+    END;
+    IF has_schema_privilege('worker_user','auth','USAGE') OR
+       has_table_privilege('app_user','ptm.admin_assignment','INSERT') OR
+       has_table_privilege('app_user','ptm.participant','INSERT') THEN
+        RAISE EXCEPTION 'Unexpected identity privileges';
+    END IF;
     BEGIN
         INSERT INTO project(id,code,name,purpose,zone_name,state)
             VALUES (4,'D','Delta','Pilot','UTC','active');
@@ -401,8 +414,8 @@ BEGIN
         EXECUTE format('SELECT EXISTS (SELECT FROM ptm.%I)',rel) INTO has_rows;
         IF NOT has_rows THEN RAISE EXCEPTION 'Fixture missed %',rel; END IF;
     END LOOP;
-    IF rejected <> 41 THEN RAISE EXCEPTION 'Unexpected rejection count %', rejected; END IF;
-    RAISE NOTICE 'PASS. 41 expected rejections and all aggregate checks passed.';
+    IF rejected <> 42 THEN RAISE EXCEPTION 'Unexpected rejection count %', rejected; END IF;
+    RAISE NOTICE 'PASS. 42 expected rejections and all aggregate checks passed.';
 END
 $test$;
 ROLLBACK;
