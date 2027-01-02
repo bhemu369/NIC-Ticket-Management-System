@@ -25,7 +25,7 @@ NICdesk's own project backlogs, boards, sprints and Agile metrics are product fe
 | Data and evidence | Neon development migrations through 0002 and runtime grants verified. Private bucket round trip verified in PB-01. |
 | User experience | Sign-in, recovery and staff setup are implemented. Requester screens use prototype data behind the participant check. |
 | Engineering contracts | PRD, SRS, HLD, LLD, ERD, schema and API/OpenAPI drafts are available for review. |
-| Application services | Better Auth and the identity endpoints are implemented. Redux Toolkit, Axios, ticket workflows and background processing are planned. |
+| Application services | Better Auth and the identity endpoints are implemented. Staff setup uses Redux Toolkit, Axios and shared command handling. Ticket workflows and background processing are planned. |
 | Production | Production database branch reserved; deployment and approval are pending. |
 
 A configured foundation or a prototype is not a completed product capability. Backlog status must reflect working, verified behavior.
@@ -56,11 +56,11 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 - **Last updated** — 2 January 2027
 - **Current milestone** — M0 · Foundation and access
-- **Current focus** — PB-05 reliable commands and client integration.
+- **Current focus** — PB-06 projects and membership.
 
 | Sequence | Milestone | Backlog | Status | Completed | Progress |
 | --- | --- | --- | --- | --- | --- |
-| 1 | M0 · Foundation and access | PB-01–06 | Current | 4/6 | 66.7% |
+| 1 | M0 · Foundation and access | PB-01–06 | Current | 5/6 | 83.3% |
 | 2 | M1 · Ticket intake and triage | PB-07–12 | Upcoming | 0/6 | 0% |
 | 3 | M2 · Incident management and Agile execution | PB-13–20 | Upcoming | 0/8 | 0% |
 | 4 | M3 · Delivery and user recovery | PB-21–24 | Upcoming | 0/4 | 0% |
@@ -71,8 +71,8 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 | Overall progress | Completed | Remaining | Progress |
 | --- | --- | --- | --- |
-| Development through pilot readiness (M0–M4) | 4/28 | 24 | 14.3% |
-| Mandatory roadmap including pilot evaluation (M0–M5) | 4/29 | 25 | 13.8% |
+| Development through pilot readiness (M0–M4) | 5/28 | 23 | 17.9% |
+| Mandatory roadmap including pilot evaluation (M0–M5) | 5/29 | 24 | 17.2% |
 
 Progress = Done backlog items ÷ total items in the selected scope × 100, rounded to one decimal when needed. This is a count of completed items, not an estimate of work hours or release readiness. Exclude optional and future work from mandatory progress. PB-07 and PB-09 have prototype work only. Completion credit requires acceptance evidence and Definition of Done.
 
@@ -109,7 +109,7 @@ Existing mandatory prototypes are marked In progress even where subsequent integ
 | PB-02 | Done | **Pilot and access decisions.** Resolve participant eligibility, project roles, intake, recovery and file policy. | PR-03, PR-04, PR-06, PR-10, D-01, D-02, D-06 | — | Development decisions confirmed and related contracts aligned. See the [PB-02 decision record](verification/PB-02-DECISION-RECORD.md). |
 | PB-03 | Done | **Authentication.** Replace mock sign-in. Migrate Better Auth identities and sessions separately. Map authenticated identities to domain accounts and implement Admin-controlled staff provisioning. | PR-03 | PB-01, PB-02 | V-01, V-24, V-28 passed. Owner confirmed Google OAuth and Resend; Admin panel staff creation succeeded. [Verification record](verification/PB-03-VERIFICATION.md). Authorization boundaries continue in PB-04. |
 | PB-04 | Done | **Authorization.** Enforce approved participant, project and role boundaries independently of the UI. | PR-03, PR-04 | PB-03 | Current `/me` access is derived from participant grants and current HoD, PM or active membership records; staff eligibility alone grants no workspace access. V-01, V-18 and V-24 passed for the implemented identity and project contexts. File permissions continue in PB-08. See [PB-04 verification](verification/PB-04-VERIFICATION.md). |
-| PB-05 | Planned | **Reliable commands and client integration.** Introduce shared safe-write, audit, revision and receipt behavior; use the selected Axios and Redux Toolkit conventions where needed for real client flows. | PR-06, PR-32 | PB-01, PB-04 | V-03, V-19: repeated and stale commands do not corrupt records; interface matches the API contract. |
+| PB-05 | Done | **Reliable commands and client integration.** Introduce shared safe-write, audit, revision and receipt behavior; use the selected Axios and Redux Toolkit conventions where needed for real client flows. | PR-06, PR-32 | PB-01, PB-04 | V-03, V-19: Repeated and stale commands preserve records. [PB-05 verification](verification/PB-05-VERIFICATION.md) covers the shared behavior and staff setup. Ticket intake and WIP scenarios follow in M1 and M2. |
 | PB-06 | Planned | **Projects and membership.** Implement the approved PM appointment, membership and handover rules. | PR-01, PR-02 | PB-04, PB-05 | V-01, V-02. For direct access, verify a new migration, no automatic activation of invitees, revocation, re-addition, transfer and archival. |
 
 ### M1 · Ticket intake and triage

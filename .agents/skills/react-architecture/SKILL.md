@@ -103,8 +103,11 @@ Does this logic use useState / useEffect / useRef / useMemo / useCallback / useC
 │
 └── YES — it is a hook. Now ask:
     │
-    ├── Is it used in 2 or more components?
-    │   └── YES → Extract to src/hooks/<hookName>.ts (shared hooks)
+    ├── Is it used by 2 or more components in the same feature?
+    │   └── YES → Extract to src/features/<feature>/hooks/<hookName>.ts
+    │
+    ├── Is it needed by 2 or more unrelated features?
+    │   └── YES → Extract to src/hooks/<hookName>.ts
     │
     └── NO — used in only one component. Ask:
         │
@@ -144,7 +147,7 @@ export function computePerformanceLevel(score: number): string {
 ### Custom Hook (React primitives inside)
 
 ```ts
-// components/checkout/useTimer.ts  ← co-located, single use
+// features/checkout/hooks/useTimer.ts  ← co-located, single use
 export function useTimer(initialSeconds: number, paused: boolean) {
 	const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
 
@@ -170,7 +173,7 @@ export function useTimer(initialSeconds: number, paused: boolean) {
 ### Inline Logic (simple, single-use)
 
 ```tsx
-// components/settings/SettingsForm.tsx
+// features/settings/components/SettingsForm.tsx
 // ✅ 3 fields, one submit handler — just keep it here
 export function SettingsForm() {
   const [theme, setTheme] = useState<Theme>("dark");
@@ -191,7 +194,7 @@ There is no reason to extract a `useSettingsForm` hook here. One component, no s
 
 ## 5. Co-location vs Centralization
 
-### `src/hooks/` — Shared, cross-feature hooks only
+### `src/hooks/` — Shared by unrelated features only
 
 ```
 src/hooks/
@@ -200,7 +203,7 @@ src/hooks/
 └── useMediaQuery.ts      ← used in layout AND header
 ```
 
-**Promotion rule:** A hook starts co-located. When a second unrelated component needs it, promote it to `src/hooks/`. Never promote preemptively.
+**Promotion rule:** A hook shared by multiple components in one feature stays in that feature's `hooks/`. Promote it to `src/hooks/` only when a second unrelated feature needs it. Never promote preemptively.
 
 ---
 
@@ -209,16 +212,16 @@ src/hooks/
 Hooks live in a `hooks/` subfolder inside the feature folder — not mixed in with `.tsx` component files. This makes it instantly obvious at a glance which files are components and which are logic.
 
 ```
-src/components/checkout/
-├── hooks/                ← feature-scoped hooks (internal, not exported from index.ts)
-│   ├── useCheckoutSession.ts ← only CheckoutClient uses this
-│   └── usePayment.ts         ← only PaymentForm uses this (for now)
-├── index.ts              ← barrel export — only exports components, not hooks
-├── CheckoutClient.tsx
-├── CheckoutHeader.tsx
-├── OrderSummary.tsx
-├── PaymentForm.tsx
-└── SuccessOverlay.tsx
+src/features/checkout/
+├── components/
+│   ├── CheckoutClient.tsx
+│   ├── CheckoutHeader.tsx
+│   ├── OrderSummary.tsx
+│   └── PaymentForm.tsx
+├── hooks/                    ← feature-internal hooks
+│   ├── useCheckoutSession.ts
+│   └── usePayment.ts
+└── index.ts                  ← public component API
 ```
 
 **Why a subfolder instead of flat co-location:**
@@ -227,20 +230,25 @@ src/components/checkout/
 - The `hooks/` folder not appearing in `index.ts` makes the internal-only contract explicit
 - Deleting the feature still means deleting one folder — nothing in `src/hooks/` becomes orphaned
 
-**Apply this pattern to every feature folder:**
+**Keep `hooks/` beside `components/` whenever a feature needs extracted hooks:**
 
 ```
-components/settings/
+features/settings/
+├── components/
+│   └── SettingsForm.tsx
 ├── hooks/
 │   └── useSettingsForm.ts   ← only if extracted; see Rule: inline first
-└── SettingsForm.tsx
+└── index.ts
 
-components/dashboard/
-├── hooks/                   ← add only when a hook is actually needed
-├── DashboardSummary.tsx
-├── RecentActivityList.tsx
-└── StatCard.tsx
+features/dashboard/
+├── components/              ← add only when components exist
+│   ├── DashboardSummary.tsx
+│   ├── RecentActivityList.tsx
+│   └── StatCard.tsx
+└── hooks/                   ← add only when a hook is actually needed
 ```
+
+Within one feature, a hook used by two or more components remains in `features/<feature>/hooks/`. `src/hooks/` is reserved for hooks used by two or more unrelated features.
 
 **Rule:** `ui/` never gets a `hooks/` subfolder. UI primitives may have internal presentation state (like `isOpen`), but they must never contain business logic, side effects, or domain knowledge.
 
@@ -251,7 +259,7 @@ components/dashboard/
 The exact same rule applies to pure logic functions to prevent `src/lib/` from becoming a dumping ground:
 
 - **`src/lib/`**: For shared logic used by 2+ features (e.g. `lib/db/`, `lib/format.ts`) or core app backbone logic.
-- **`src/components/<feature>/lib/` (or `utils.ts`)**: For pure logic used ONLY by that feature. Do not pollute `src/lib/` with complex one-off feature calculations.
+- **`src/features/<feature>/lib/` (or `utils.ts`)**: For pure logic used ONLY by that feature. Do not pollute `src/lib/` with feature-only calculations.
 
 ---
 
@@ -339,7 +347,7 @@ const [a, b, c, d] = useCheckoutSession(params);
 | `lib/api-client.ts`    | API fetching and interceptors only        |
 | `lib/auth-session.ts`  | Token management, session validation      |
 | `lib/format.ts`        | All string/date formatting utilities      |
-| `components/checkout/` | Everything that renders or manages a cart |
+| `features/checkout/`   | Everything that renders or manages a cart |
 | `components/ui/`       | Domain-agnostic display primitives only   |
 
 ### Low Coupling — Layers only know what they need to
@@ -374,95 +382,105 @@ const activeUsers = db.users.filter(...)  // belongs in a service or server acti
 
 ## 8. Professional Folder Structure
 
-```
+In the Next.js App Router, keep route composition in `src/app/`, reusable presentation in `src/components/`, cohesive client functionality in `src/features/`, shared infrastructure in `src/lib/`, and runtime-independent business modules in `src/server/`. Add folders only when the corresponding responsibility exists.
+
+```text
 src/
-├── types/
-│   └── index.ts                    ← All shared TypeScript interfaces, one source of truth
-│
-├── config/
-│   └── constants.ts                ← Static configuration data (env variables, limits, etc.)
-│
-├── lib/                            ← Pure functions, no React, no JSX
-│   ├── api-client.ts               ← Fetch wrappers
-│   ├── auth-session.ts             ← Session lifecycle
-│   └── math.ts                     ← Shared calculations
-│
-├── hooks/                          ← Shared hooks used by 2+ features
-│   ├── useDebounce.ts
-│   └── useLocalStorage.ts
-│
+├── app/                         # Routes, layouts, metadata and thin handlers
+│   ├── (auth)/
+│   ├── (workspace)/
+│   └── api/
 ├── components/
-│   ├── ui/                         ← Atomic, domain-agnostic primitives
-│   │   ├── index.ts                ← Barrel export
-│   │   ├── Button.tsx
-│   │   ├── Card.tsx
-│   │   ├── Badge.tsx
-│   │   ├── Select.tsx
-│   │   └── Modal.tsx
-│   │
-│   ├── auth/                       ← Auth feature
-│   │   └── LoginForm.tsx
-│   │
-│   ├── checkout/                   ← Checkout feature
-│   │   ├── hooks/                  ← Feature-scoped hooks (internal only)
-│   │   │   ├── useCart.ts          ← Co-located: single-use hook
-│   │   │   └── usePayment.ts       ← Co-located: single-use hook
-│   │   ├── lib/                    ← Feature-scoped pure logic (internal only)
-│   │   │   └── pricing.ts          ← Used only by checkout — not promoted to src/lib/
-│   │   ├── index.ts                ← Exports components only, not hooks or lib
-│   │   ├── CheckoutClient.tsx      ← Composition shell (~60 LOC)
-│   │   ├── OrderSummary.tsx
-│   │   └── PaymentForm.tsx
-│   │
-│   └── dashboard/                  ← Dashboard feature
-│       ├── hooks/                  ← Add only when a hook is actually needed
-│       ├── index.ts
-│       ├── DashboardSummary.tsx
-│       └── RecentActivityList.tsx
-│
-├── app/                            ← Next.js route files ONLY
-│   ├── layout.tsx
-│   ├── page.tsx
-│   ├── dashboard/page.tsx
-│   ├── login/page.tsx
-│   ├── checkout/
-│   │   ├── page.tsx                ← Suspense wrapper only
-│   │   └── error.tsx
-│   └── profile/
-│       └── page.tsx
-│
-└── styles/
-    └── globals.css
+│   ├── ui/                      # Domain-independent primitives
+│   ├── aceternity/              # Presentation components
+│   └── shared/                  # Cross-feature application chrome
+├── features/
+│   ├── account/{components,hooks,index.ts}
+│   ├── auth/{components,hooks,index.ts}
+│   ├── landing/{components,index.ts}
+│   ├── requester/{components,mocks,index.ts}
+│   └── # Add as capability work starts: projects, triage, work, sprints,
+│      # incidents, recovery, reports (never role-based pm/team/hod copies)
+├── hooks/                       # Only hooks shared by 2+ unrelated features
+├── lib/
+│   ├── api/                     # Shared Axios client and command receipts
+│   ├── auth/runtime.ts          # Next.js runtime composition
+│   ├── db/                      # client.ts, index.ts, schema.ts and types.ts
+│   ├── email/resend.ts          # Resend adapter
+│   └── storage/
+├── server/
+│   ├── auth/{index.ts,*.ts}
+│   ├── accounts/{index.ts,*.ts}
+│   ├── commands/{index.ts,*.ts}
+│   └── workflows/{index.ts,*.ts} # Current staff provisioning workflow
+├── store/                       # Redux factory, typed hooks and provider
+├── config/
+├── styles/
+└── types/                       # Client-safe DTOs independent of Drizzle
 ```
 
+Feature subfolders are siblings by responsibility: `components/`, `hooks/`, `api/`, `lib/`, `mocks/` and `types.ts` appear only when needed. Keep `requester/`, `auth/`, `account/` and `landing/`; organize staff UI by shared capability rather than role. Route groups such as `(auth)` and `(workspace)` do not change public URLs.
+
+Each existing `src/server/<domain>/` has an `index.ts` public API, owns writes to its tables, and receives `db`/`tx` plus relevant adapters or clock dependencies explicitly. Domain modules may use schema definitions and database types, but do not import Next.js runtime singletons from `@/lib/db` or `@/lib/storage`. Keep runtime-neutral `client.ts` factories and shared types separate from Next-only `index.ts` entry points. Use `src/server/workflows/` for atomic commands spanning domains, with one-way imports (`workflows -> domains`); the current staff provisioning command is an example. Add workflow modules only when required. Route Handlers, Server Components, scripts and the future worker compose their runtime and inject dependencies.
+
 ---
+
+## 8A. Redux Toolkit and HTTP client placement
+
+Create a Redux store through a factory and provide it from a Client Component at the narrowest workspace boundary that needs shared state. Never export a module-level store singleton in a Next.js application. Server Components must not read or mutate Redux state.
+
+```text
+src/store/
+├── store.ts              # Store factory and inferred app types
+├── hooks.ts              # Typed React-Redux hooks
+├── workspaceSlice.ts     # State shared across workspace features
+└── WorkspaceProvider.tsx # Per-rendered-workspace Provider
+```
+
+Keep a feature-owned slice beside that feature, for example src/features/projects/projectsSlice.ts. Register slices in store.ts. Put shared Axios configuration in src/lib/api/client.ts. Put general command receipt and reconciliation behavior in src/lib/api/commands.ts. Keep endpoint-specific request functions beside their feature under src/features/<feature>/api/.
+
+Keep simple field values local to a form. Store only UI state genuinely shared across components. Do not put credentials, session tokens, evidence bytes, private conversation content or authoritative server records in Redux state, browser storage or request logs. Mutation retries reuse the same attempt and unchanged payload only after reconciliation rules are applied. Axios interceptors must not automatically replay mutations.
+
+## 8B. Naming and module boundaries
+
+- React components use PascalCase filenames such as ProjectForm.tsx.
+- Hooks use use plus PascalCase. Hooks shared within one feature stay in its sibling `hooks/`; promote to `src/hooks/` only when 2+ unrelated features use them.
+- Feature slices use <feature>Slice.ts. Feature API modules use <feature>Api.ts.
+- Pure functions use descriptive camelCase names and do not use a use prefix.
+- Feature folders use lowercase names. Route files retain the names required by Next.js.
+- Every feature exposes its public API through `index.ts`. App routes and other features import that barrel; feature-internal imports stay relative.
+- Shared modules must not import from features. Feature UI uses shared UI, client-safe `lib/` modules such as `@/lib/api/*`, and other feature barrels; it never imports server modules, database/storage modules or Drizzle.
+- Each `src/server/<domain>/` exposes an `index.ts`, owns writes to its tables, and receives `db`/`tx` plus required adapters/clock explicitly. Use relative imports inside a domain and another domain's barrel across domains. Multi-domain atomic workflows use one-way imports (`workflows -> domains`).
+- `src/lib/db/client.ts` and `schema.ts` are runtime-neutral; `src/lib/db/index.ts` and `src/lib/storage/index.ts` are Next.js server-only entry points. Server modules can import schema and type-only DB/transaction definitions, never those runtime singletons.
+- Staff feature folders are capability-based (`projects/`, `triage/`, `work/`, `sprints/`, `incidents/`, `recovery/`, `reports/`), not duplicated by role (`pm/`, `team/`, `hod/`).
+- Types and constants should live with one feature until multiple unrelated features need the same definition.
 
 ## 9. Layer Responsibilities (What Goes Where)
 
-| Layer                         | Allowed to import                                           | Must never import                             |
-| ----------------------------- | ----------------------------------------------------------- | --------------------------------------------- |
-| `types/`                      | Nothing                                                     | Anything                                      |
-| `config/`                     | `types/`                                                    | `lib/`, `hooks/`, `components/`               |
-| `lib/`                        | `types/`, `config/`                                         | React, hooks, components                      |
-| `hooks/`                      | `types/`, `lib/`, other hooks                               | components, app/                              |
-| `components/ui/`              | `types/` only                                               | `lib/`, `hooks/`, feature components          |
-| `components/<feature>/hooks/` | `types/`, `lib/`, `hooks/`, other co-located hooks          | Other feature components, `app/`, `ui/` state |
-| `components/<feature>/lib/`   | `types/`, `lib/`, `config/`                                 | React, hooks, components, `app/`              |
-| `components/<feature>/`       | `types/`, `lib/`, `hooks/`, `ui/`, co-located hooks and lib | Other feature components, `app/`              |
-| `app/`                        | Everything above                                            | Nothing — pages are the top of the tree       |
+| Layer | Allowed to import | Must never import |
+| --- | --- | --- |
+| `types/` and feature DTO types | TypeScript and client-safe types | Drizzle, ORM schema or database types |
+| `config/` | Static config and simple types | `lib/`, hooks, components, features |
+| Client-safe `lib/` | Types and framework-neutral dependencies | React UI, feature modules, Next runtime modules |
+| `components/ui/` | Types and pure presentation helpers such as `@/lib/utils` | `features/`, `server/`, `store/`, `hooks/`, `lib/db/`, `lib/storage/`, `lib/api/` |
+| `features/<feature>/` and its `hooks/`/`lib/` | Client-safe `lib/` (including `@/lib/api/*`), shared UI and other feature barrels | `server/`, `lib/db/`, `lib/storage/`, Drizzle and deep imports into another feature |
+| `server/<domain>/` | `@/lib/db/schema`, type-only DB/transaction types and other domain barrels | Next singleton `@/lib/db`/`@/lib/storage`, `workflows/`, `app/`, `features/`, `components/`, `store/`, `lib/api/` |
+| `server/workflows/` | Domain barrels and the shared command transaction API | `app/`, `features/`, `components/`, client state, runtime singletons, and other workflows |
+| `store/` | Redux slices and client-safe types | Feature UI and server-only state |
+| `app/` | Feature barrels and server/runtime modules needed for route composition | Client-side database access |
 
----
+ESLint (`pnpm check`) mechanically enforces the UI, feature, server, DTO and barrel import boundaries. Fix violations at the dependency instead of suppressing the rule.
 
 ## 10. Component Taxonomy
 
 ### 1. UI Primitives (`components/ui/`)
 
 - Accept only props
-- No `lib/` imports
+- Only presentation helpers such as `@/lib/utils`; no infrastructure imports
 - No `localStorage`, no routing
 - Renderable in Storybook with zero setup
 
-### 2. Feature Components (`components/<feature>/`)
+### 2. Feature Components (`features/<feature>/components/`)
 
 - Compose from ui/ primitives
 - May use co-located hooks from their own `hooks/` subfolder
@@ -472,7 +490,7 @@ src/
 ### 3. Page Components (`app/**/page.tsx`)
 
 - Thin composition layer only
-- Import from `components/` and call `lib/` for data fetching
+- Compose feature components through `@/features/<feature>` barrels. For server data, call `src/server/` operations through a thin server runtime adapter that injects `db`/`tx`; do not put business queries in a page or feature component.
 - Zero business logic inline
 - Target: under 50 LOC per page
 
@@ -484,7 +502,7 @@ src/
 | ---------------------------- | -------------------------------------------- | --------------------------------------------- |
 | Hook with no React inside    | `useComputeScore()` wrapping a pure function | Move to `lib/`, remove `use` prefix           |
 | Hook per event handler       | `useHandleNext()`, `useHandleSelect()`       | Inline the handlers in the component          |
-| Premature promotion          | Single-use hook placed in `src/hooks/`       | Co-locate next to its component               |
+| Premature promotion          | Hook shared in one feature placed in `src/hooks/` | Keep it in that feature's sibling `hooks/` |
 | Context for non-global state | Using React Context for one page's state     | Plain `useState` in the component             |
 | Over-splitting a component   | `<ButtonLabel>` as its own component         | Inline it — not everything needs extracting   |
 | Hook as a namespace          | Hook that returns 15 things                  | Split by responsibility                       |
@@ -501,9 +519,11 @@ New logic to write — ask in order:
    No  → lib/ function, no `use` prefix
    Yes → it's a hook, continue
 
-2. Is it used in 2+ components?
-   Yes → extract to src/hooks/ (shared), done
-   No  → continue to step 3 — don't decide placement yet
+2. Is it used by 2+ components within one feature?
+   Yes → extract to features/<feature>/hooks/, done
+   No  → is it used by 2+ unrelated features?
+         Yes → extract to src/hooks/ (shared), done
+         No  → continue to step 3
 
 3. Single-use only — does it justify extraction?
    Owns a side effect (interval, fetch, listener, storage)? → extract, co-locate next to the component
@@ -518,12 +538,14 @@ New logic to write — ask in order:
 
 Folder rule:
   ui/                → no domain knowledge, never a hooks/ subfolder
-  lib/               → shared pure logic only (used by 2+ features)
-  hooks/             → shared only, promoted when second consumer appears
-  components/        → feature subfolders, not flat
-  components/<feat>/ → hooks/ subfolder for feature-scoped hooks
-  components/<feat>/ → lib/ subfolder (or utils.ts) for feature-scoped pure logic
-  app/               → route files only, zero business logic
+  components/        → shared primitives/chrome only; feature UI stays under features/
+  features/<feat>/   → components/ and sibling hooks/; public index.ts barrel
+  hooks/             → shared only when 2+ unrelated features need the hook
+  lib/               → shared infrastructure/utilities with runtime adapters kept separate
+  server/<domain>/   → injected db/tx, own table writes, index.ts barrel
+  server/workflows/  → multi-domain atomic commands; one-way workflow-to-domain imports
+  features/<feat>/   → lib/ subfolder (or utils.ts) for feature-scoped pure logic
+  app/               → thin routes and composition; same public URLs
 ```
 
 ---

@@ -1,4 +1,4 @@
-import { RecoveryForm } from "@/components/auth/RecoveryForm";
+import { RecoveryForm } from "@/features/auth";
 
 export const metadata = { title: "Forgot password — NICdesk" };
 

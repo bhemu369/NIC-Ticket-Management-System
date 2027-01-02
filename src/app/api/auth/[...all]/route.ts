@@ -1,18 +1,29 @@
-import { auth, origin } from "@/lib/auth/service";
-import { recover } from "@/lib/auth/recovery";
+import { getDatabase } from "@/lib/db";
+import { getAuthRuntime } from "@/lib/auth/runtime";
+import { createPasswordLinkMailer } from "@/lib/email/resend";
+import { recover } from "@/server/auth";
 
 async function handle(request: Request) {
 	try {
+		const authRuntime = getAuthRuntime();
 		const path = new URL(request.url).pathname.slice("/api/auth/".length);
 		if (request.method === "GET") {
 			if (path !== "callback/google") return new Response(null, { status: 404 });
-			return await auth().handler(request);
+			return await authRuntime.auth.handler(request);
 		}
-		if (request.headers.get("origin") !== origin()) return new Response(null, { status: 403 });
+		if (request.headers.get("origin") !== authRuntime.origin) return new Response(null, { status: 403 });
 		if (!request.headers.get("content-type")?.startsWith("application/json")) {
 			return new Response(null, { status: 415 });
 		}
-		if (["reset-password", "request-password-reset"].includes(path)) return await recover(request, path);
+		if (["reset-password", "request-password-reset"].includes(path)) {
+			const passwordMailer = createPasswordLinkMailer(process.env);
+			return await recover(request, path, {
+				db: getDatabase(),
+				origin: authRuntime.origin,
+				passwordMailConfigured: passwordMailer.configured,
+				sendPasswordLink: passwordMailer.send,
+			});
+		}
 		if (!["sign-in/email", "sign-up/email", "sign-out", "sign-in/social"].includes(path)) {
 			return new Response(null, { status: 404 });
 		}
@@ -44,7 +55,7 @@ async function handle(request: Request) {
 				return new Response(null, { status: 400 });
 			}
 		}
-		const result = await auth().handler(request);
+		const result = await authRuntime.auth.handler(request);
 		if (!result.ok || path === "sign-out" || path === "sign-in/social") return result;
 		// Keep the session token exclusively in the HttpOnly cookie.
 		const response = Response.json({ status: true });

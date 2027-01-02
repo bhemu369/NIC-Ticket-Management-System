@@ -1,15 +1,18 @@
 import { sql } from "drizzle-orm";
-import { db, identity, problem } from "@/lib/auth/service";
+import { getDatabase } from "@/lib/db";
+import { getAuthRuntime } from "@/lib/auth/runtime";
+import { problem } from "@/server/auth";
 
 export async function GET(request: Request) {
 	try {
-		const actor = await identity(request.headers);
+		const authRuntime = getAuthRuntime();
+		const actor = await authRuntime.identity(request.headers);
 		if (!actor) return problem(401, "AUTH_REQUIRED");
 		if (!actor.admin && !actor.participant && !actor.staff) return problem(403, "FORBIDDEN");
 		const { id, displayName, admin } = actor;
 		const {
 			rows: [scope],
-		} = await db().execute(sql`
+		} = await getDatabase().execute(sql`
       SELECT EXISTS (SELECT FROM ptm.division WHERE hod_id=${id}) AS hod,
         COALESCE((SELECT json_agg(json_build_object('projectId',contexts.project_id::text,'role',contexts.role)
           ORDER BY contexts.project_id, contexts.role)

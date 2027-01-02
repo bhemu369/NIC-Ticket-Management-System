@@ -29,7 +29,7 @@ Why this architecture?
 | Database | PostgreSQL 18 on Neon development, 40 domain tables and five identity tables through migration 0002. |
 | Evidence storage | Private development bucket and server-side storage adapter configured |
 | Authentication | Better Auth with email and password. Google and Resend require provider configuration. |
-| Redux Toolkit and Axios integration | Planned |
+| Redux Toolkit and Axios integration | Admin staff setup tracks pending UI state and reconciles interrupted commands. |
 | Background worker | Planned |
 | Production | Reserved; domain migrations not deployed |
 
@@ -66,8 +66,8 @@ flowchart TD
 
 | Layer | Technology / responsibility |
 | --- | --- |
-| UI | Next.js App Router, React, TypeScript and Tailwind CSS. Prefer Aceternity UI components where they fit the interaction; use small shared Tailwind controls for the remaining app needs and Lucide React for icons. Redux Toolkit is planned for shared client state. See [UI components and accessibility](LLD.md#ui-components-and-accessibility). |
-| Requests | Axios for interactive same-origin business requests (planned); Server Components invoke authorized services directly. |
+| UI | Next.js App Router, React, TypeScript and Tailwind CSS. Prefer Aceternity UI components where they fit the interaction; use small shared Tailwind controls for the remaining app needs and Lucide React for icons. Redux Toolkit holds shared workspace UI state. See [UI components and accessibility](LLD.md#ui-components-and-accessibility). |
+| Requests | Axios for interactive same-origin business requests; Server Components invoke authorized services directly. |
 | Application | Next.js server and Route Handlers enforce authorization and call business modules. Better Auth uses PostgreSQL-backed sessions. |
 | Database | PostgreSQL 18 on Neon; Drizzle ORM for typed queries and transactions. Reviewed SQL owns physical schema changes. |
 | Evidence | One private `ticket-evidence` bucket per environment; server-side S3-compatible adapter. |
@@ -102,7 +102,7 @@ The browser is responsible for input and presentation, not final permissions or 
 | Recovery and knowledge | Individual recovery cases, offers, outcomes, repeat remedies and guidance | [§3.8](SRS.md#38-recovery-and-learning) |
 | Reporting | Authorized summaries, historical measurements, revisions and exports | [§4](SRS.md#4-logical-data-and-reporting) |
 
-Keep rules with their owning module. A command spanning modules uses one transaction. Share only genuinely reusable code; follow the [repository conventions](../README.md#development-conventions) rather than adding speculative layers.
+Keep rules and table writes with their owning module. Staff screens are organized around shared capabilities such as projects, triage, work, incidents and reporting; roles receive scoped access to those capabilities rather than separate copies of the same feature. A command spanning multiple business modules uses one transaction and is coordinated through `src/server/workflows/`, with one-way dependencies from workflows to domain barrels. PB-03 staff provisioning is the current example. The LLD defines injected runtime dependencies, transaction use and public module interfaces; the [README](../README.md#development-conventions) records the current repository conventions and incremental growth map. Add workflow modules only when their backlog work needs them.
 
 ## 5. Critical flows
 

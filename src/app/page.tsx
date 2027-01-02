@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LandingPage } from "@/components/landing/LandingPage";
+import { LandingPage } from "@/features/landing";
 
 export const metadata: Metadata = {
 	title: "NICdesk — Help with NIC services",

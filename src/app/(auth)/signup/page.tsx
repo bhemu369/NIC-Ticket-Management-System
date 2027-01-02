@@ -1,4 +1,4 @@
-import { SignUpForm } from "@/components/auth/SignUpForm";
+import { SignUpForm } from "@/features/auth";
 
 export const metadata = { title: "Create an account — NICdesk" };
 

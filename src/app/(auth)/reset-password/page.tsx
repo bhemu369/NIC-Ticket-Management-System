@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { CircleCheck, Link2Off, LockKeyhole } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
-import { AuthHeading, AuthSubmit, BackToLogin, Field, primaryStyle } from "@/components/auth/AuthControls";
+import { AuthHeading, AuthSubmit, BackToLogin, Field, primaryStyle } from "@/features/auth";
 
 export default function ResetPassword() {
 	const [password, setPassword] = useState("");

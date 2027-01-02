@@ -11,7 +11,8 @@ Project-based ticket management for a single NIC division. The product connects 
 | Neon PostgreSQL 18 and Drizzle ORM | Migrations 0000 and 0001 verified on development in [PB-01](docs/verification/PB-01-VERIFICATION.md) |
 | Evidence object storage | Private bucket and server-side client configured |
 | Identity | Migration 0002 applied on development. Staff setup and password recovery require Resend. |
-| Redux Toolkit, Axios and background worker | Planned |
+| Redux Toolkit and Axios | Admin staff setup uses a workspace store and a same-origin client with receipt reconciliation. |
+| Background worker | Planned |
 
 The [PB-02 decision record](docs/verification/PB-02-DECISION-RECORD.md) defines the development policy. The schema still uses invitations. Production authorization remains pending.
 
@@ -36,104 +37,96 @@ After the designated person has signed in once, the trusted development owner ca
 The repository has three main working directories. The following tree shows the current layout and selected important files. Individual UI component files, framework configuration, generated output and local credentials are omitted for readability.
 
 ```text
-.
-├── src/
-│   ├── app/
-│   │   ├── login/
-│   │   │   └── page.tsx
-│   │   ├── requester/
-│   │   │   ├── known-issues/
-│   │   │   ├── new/
-│   │   │   ├── receipt/
-│   │   │   ├── reports/
-│   │   │   │   └── [id]/
-│   │   │   ├── layout.tsx
-│   │   │   └── page.tsx
-│   │   ├── layout.tsx
-│   │   └── page.tsx
-│   ├── components/
-│   │   ├── auth/
-│   │   ├── requester/
-│   │   │   ├── lib/
-│   │   │   │   └── mock-data.ts
-│   │   │   ├── status.ts
-│   │   │   └── types.ts
-│   │   └── ui/
-│   ├── config/
-│   │   ├── neon-target.ts
-│   │   └── roles.ts
-│   ├── lib/
-│   │   ├── db/
-│   │   │   ├── client.ts
-│   │   │   ├── index.ts
-│   │   │   ├── runtime.ts
-│   │   │   └── schema.ts
-│   │   └── storage/
-│   │       ├── client.ts
-│   │       └── index.ts
-│   ├── styles/
-│   │   └── globals.css
-│   └── types/
-│       └── index.ts
-├── database/
-│   ├── migrations/
-│   │   ├── 0000_ptm_baseline.sql
-│   │   ├── 0001_workflow_contracts.sql
-│   │   └── meta/
-│   │       └── _journal.json
-│   ├── tests/
-│   │   ├── foundation.test.mjs
-│   │   ├── neon-smoke.mjs
-│   │   ├── schema-checks.sql
-│   │   └── schema.test.mjs
-│   ├── grants.sql
-│   └── manage.mjs
-├── docs/
-│   ├── PRD.md
-│   ├── SRS.md
-│   ├── HLD.md
-│   ├── LLD.md
-│   ├── ERD.md
-│   ├── API.md
-│   ├── openapi.json
-│   ├── ROADMAP.md
-│   ├── schema.sql
-│   └── verification/
-│       ├── PB-01-VERIFICATION.md
-│       └── PB-02-DECISION-RECORD.md
-├── .env.example
-├── .gitignore
-├── neon.ts
-├── package.json
-├── pnpm-lock.yaml
-└── README.md
+src/
+├── app/
+│   ├── (auth)/                 # Login and recovery routes
+│   ├── (workspace)/            # Account and requester routes
+│   └── api/                    # HTTP route handlers
+├── components/
+│   ├── aceternity/            # Aceternity presentation components
+│   ├── shared/                # Cross-feature application chrome
+│   └── ui/                    # Domain-independent UI primitives
+├── features/
+│   ├── account/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   └── index.ts
+│   ├── auth/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   └── index.ts
+│   ├── landing/
+│   │   ├── components/
+│   │   └── index.ts
+│   └── requester/
+│       ├── components/
+│       ├── mocks/
+│       ├── index.ts
+│       ├── status.ts
+│       └── types.ts
+├── lib/
+│   ├── auth/runtime.ts        # Next.js auth/runtime composition
+│   ├── api/
+│   │   ├── client.ts
+│   │   └── commands.ts
+│   ├── email/resend.ts        # Resend transport adapter
+│   ├── db/
+│   │   ├── client.ts          # Runtime-neutral Neon pool factory
+│   │   ├── index.ts           # Next.js server-only app_user entry point
+│   │   ├── runtime.ts
+│   │   ├── schema.ts
+│   │   └── types.ts           # Shared Drizzle database/transaction types
+│   ├── storage/
+│   └── utils.ts
+├── server/
+│   ├── accounts/index.ts
+│   ├── auth/index.ts
+│   ├── commands/index.ts
+│   └── workflows/index.ts
+├── store/
+│   ├── hooks.ts
+│   ├── store.ts
+│   ├── workspaceSlice.ts
+│   └── WorkspaceProvider.tsx
+├── config/
+├── styles/
+└── types/
 ```
 
 ### Folder responsibilities
 
 | Path | Responsibility |
 | --- | --- |
-| `src/app/` | Routes, layouts, page composition and future API route handlers |
-| `src/components/auth/` | Authentication UI |
-| `src/components/requester/` | Requester UI, local types, status presentation and mock data |
-| `src/components/ui/` | Reusable, domain-independent UI primitives |
-| `src/config/` | Shared static configuration such as roles and development branch settings |
-| `src/lib/` | Shared application services and server-side database and storage access |
-| `src/types/` | TypeScript types shared across application areas |
-| `src/styles/` | Global styles and design tokens |
+| `src/app/` | Next.js route files, layouts, metadata and thin composition |
+| `src/components/ui/` | Reusable, domain-independent primitives. They may use pure presentation helpers such as `@/lib/utils`, but not feature, server, store, database, storage or API modules. |
+| `src/components/aceternity/` | Aceternity based presentation components |
+| `src/components/shared/` | Application wide presentation components |
+| `src/features/<feature>/` | Feature-owned UI, types, mocks, API calls and slices. A feature's `hooks/` is a sibling of `components/`; its `index.ts` is the public boundary. |
+| `src/lib/api/` | Shared Axios configuration and command receipt utilities |
+| `src/lib/db/client.ts` | Runtime-neutral Neon pool and Drizzle factory for Next.js, worker and test adapters; `schema.ts` and `types.ts` are importable without using the Next.js singleton. |
+| `src/lib/db/index.ts`, `src/lib/storage/index.ts` | Next.js server-only runtime entry points. Thin route/component/script adapters supply handles and adapters to server modules. |
+| `src/lib/email/resend.ts` | Resend transport adapter; server business functions receive its mail capability explicitly. |
+| `src/server/<domain>/` | Runtime-independent business modules. Each domain has an `index.ts`, owns writes to its tables, accepts injected `db`/`tx` and relevant adapters, and returns explicit DTO/domain values. |
+| `src/server/commands/` | Shared transaction, authorization recheck, audit and receipt coordination; participating writes receive the active transaction. |
+| `src/server/workflows/` | Atomic use cases that coordinate multiple business domains through their barrels. The current staff provisioning flow uses this boundary. |
+| `src/store/` | Redux store factory, typed hooks, workspace provider and shared workspace state |
+| `src/config/` | Shared static configuration |
+| `src/types/` | Shared client-safe DTOs; no Drizzle or database schema imports |
 | `database/` | Versioned migrations, grants, maintenance commands and database tests |
-| `docs/` | Product requirements, engineering design, interface contracts, database reference and delivery planning |
+| `docs/` | Product requirements, engineering contracts, verification and delivery planning |
 
 ## Development conventions
 
 Keep the architecture simple and modular. Follow **KISS, DRY, low coupling and high cohesion**.
 
-- Keep route files thin. Compose screens in `app/` and keep related components together in `components/<area>/`.
+- Keep route files thin. Compose screens in `app/` and keep business feature code under `features/<feature>/`.
 - Keep area-specific types, constants, mock data and logic with that area. Promote them to shared folders when multiple areas genuinely need them.
 - Keep reusable UI primitives independent of ticket logic, database clients, authentication and routing. Pass data and callbacks through props.
 - Use local state for simple UI interactions. Extract a custom hook when it owns meaningful stateful logic, a side effect or reused behavior.
-- Keep business rules and server-side data access outside UI components. Next.js server code imports `@/lib/db` and `@/lib/storage`. Their server-only entry points must remain protected.
-- Use the existing `@/` alias for imports across source directories. Use local relative imports within an area.
+- Keep business rules in `src/server/` and runtime wiring in thin Next.js Route Handlers, Server Components and scripts. Inject Drizzle `db`/`tx`, identity, storage and mail adapters into server functions so a Node.js worker or tests can provide their own runtime.
+- A server domain owns writes to its tables and exposes them through `index.ts`. Cross-domain consumers import another domain's barrel; modules within one domain use relative imports. Multi-domain atomic commands belong in `src/server/workflows/` when that layer is introduced (planned when needed from PB-11), with one-way `workflows -> domains` dependencies.
+- Features and app routes import another feature through `@/features/<name>`; intra-feature imports stay relative. Feature types and shared DTOs must not import Drizzle or schema types. `pnpm check` runs ESLint rules that enforce the client/server and barrel boundaries.
+- Use the existing `@/` alias for imports across source directories. Use local relative imports within a feature or server domain.
 - Avoid empty folders, duplicate abstractions, generic dumping grounds and layers introduced solely for anticipated features.
 
 ### Adding future functionality
@@ -142,17 +135,36 @@ Add files when functionality requires them. Preserve the existing directory patt
 
 | Requirement | Placement guidance |
 | --- | --- |
-| Project manager, HoD or team member workspace | A corresponding route under `src/app/` and related components under `src/components/` |
+| Staff workspace capability | Add capability-based features such as `projects/`, `triage/`, `work/`, `sprints/`, `incidents/`, `recovery/` or `reports/`; do not duplicate UI in `pm/`, `team/` or `hod/` folders. Keep `requester/`, `auth/`, `account/` and `landing/`. |
+| Role-specific route | Add a URL-preserving route under `src/app/(workspace)/` and compose the shared capability feature for that route |
 | Shared UI component | `src/components/ui/` |
-| Area-specific hook or utility | Within its component area, using a local `hooks/` or `lib/` folder if needed |
+| Area-specific hook or utility | Within `features/<feature>/`, using local `hooks/` or `lib/` folders when needed |
 | API endpoint | The relevant `src/app/api/` route when the API is implemented |
-| Shared business logic | A cohesive service or domain module under `src/lib/` when needed |
-| Redux Toolkit | A shared store under `src/store/` when global state integration begins |
-| Axios | A shared client under `src/lib/` when real API requests are introduced |
+| Shared business logic | A runtime-independent domain module under `src/server/<domain>/`, with an `index.ts` public barrel and injected infrastructure |
+| Redux Toolkit | Create one store per workspace with `src/store/WorkspaceProvider.tsx` |
+| Axios | Use `src/lib/api/client.ts` for Axios configuration and `src/lib/api/commands.ts` for receipt-aware commands |
 | Database change | A new SQL migration in `database/migrations/` and matching Drizzle query mappings |
-| Background worker | Introduce its entry point and separate runtime configuration when background processing is implemented |
+| Background worker | Introduce its entry point and worker runtime adapter when background processing starts; inject `client.ts` handles and existing domain services |
 
 These placements are future guidance. Create only the directories required by the current implementation.
+
+### Incremental server growth map
+
+This map connects the roadmap to likely capability boundaries. It is a placement guide, not a request to pre-create directories; add each module or folder only when its PB item starts and the code needs it.
+
+The non-empty `src/server/workflows/` module already coordinates PB-03 staff provisioning across auth and accounts. Add further workflow modules only when their backlog item requires cross-domain atomic work.
+
+| Backlog items | Capability growth |
+| --- | --- |
+| PB-06 | Projects, membership and project lifecycle |
+| PB-07–09 | Ticket intake, evidence, conversations and requester communication; PB-08 introduces the worker entry point when implementation begins |
+| PB-10–12 | Work, triage, cross-domain workflows when needed, obligations and notifications |
+| PB-13–15 | Incidents, priority/service clocks, assignment and escalation |
+| PB-16–20 | Backlog, sprint planning, board execution, urgent interruptions and sprint review |
+| PB-21–24 | Release availability, requester recovery, outcomes and knowledge |
+| PB-25–26 | Authorized reporting and service/agile measures |
+
+The detailed item scope and dependencies remain authoritative in the [roadmap](docs/ROADMAP.md).
 
 ## Environment configuration
 

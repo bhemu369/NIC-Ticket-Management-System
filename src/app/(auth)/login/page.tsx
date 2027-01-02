@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SignInForm } from "@/components/auth/SignInForm";
+import { SignInForm } from "@/features/auth";
 
 export const metadata: Metadata = {
 	title: "Sign in — NICdesk Operations Workspace",

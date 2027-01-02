@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BrandPanel } from "@/components/auth/BrandPanel";
+import { BrandPanel } from "@/features/auth";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
 	return (

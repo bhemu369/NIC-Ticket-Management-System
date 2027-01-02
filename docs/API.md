@@ -10,7 +10,7 @@
 
 ## 1. Purpose and scope
 
-This specification defines the HTTP interface used by the NICdesk requester and staff workspaces. PB-03 implements authentication, current account context, staff provisioning and provisioning receipts.
+This specification defines the HTTP interface used by the NICdesk requester and staff workspaces. PB-03 implements authentication and staff provisioning. PB-04 enforces current account context. PB-05 applies shared command handling and receipt reconciliation to staff provisioning.
 
 The OpenAPI document is the authoritative definition of operation IDs, methods, paths, parameters, request bodies and response schemas. This Markdown document explains common interface rules and provides a navigable catalog. Keep the two synchronized; do not copy business transition rules or metric formulas here. The SRS governs behavior, HLD governs architecture, LLD governs processing algorithms, and ERD/SQL govern storage.
 
@@ -93,7 +93,7 @@ The interface maps to the LLD command contract. Use an `Idempotency-Key` header 
 
 For staff account creation, `Location` points to the authorized receipt URL and `resourcePath` is null. The server records the stable original receipt and returns a permitted `resourcePath` when one exists. Fetch that resource for current state; a command receipt is not a second mutable copy of the resource. For non-resource actions (for example, a WIP exception approval), `resultRef` identifies the decision. The operation ID used for reconciliation is the exact OpenAPI `operationId`.
 
-Axios can send these headers and preserve pending input after interrupted requests. Do not automatically replay business mutations from interceptors. Redux Toolkit may coordinate shared UI state, but only the confirmed API response establishes committed results.
+The Admin form keeps the pending draft and attempt in memory. Axios checks the receipt after a timeout, lost response or uncertain server result. If the lookup cannot confirm the write, Retry setup sends the original input and attempt. Redux Toolkit shares the pending status with the sign-out control. An authorized receipt confirms account creation. Staff can request a fresh setup link through Forgot password if delivery failed.
 
 ### 4.1 Decisions across users and sessions
 

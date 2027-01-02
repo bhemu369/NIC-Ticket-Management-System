@@ -3,7 +3,7 @@
   "info": {
     "title": "NICdesk Project-Based Ticket Management API",
     "version": "0.4.0",
-    "description": "Draft pilot contract. PB-02 development decisions are confirmed. Production authorization is pending. PB-03 implements account context, staff provisioning and provisioning receipts. Read API.md for common semantics, policies and status. Business behavior and access are governed by SRS.md; x-roles are maximum candidate roles, not authorization grants. Requester context is personal even for staff accounts."
+    "description": "Draft pilot contract. PB-02 development decisions are confirmed. Production authorization is pending. PB-03 and PB-04 implement account context and staff provisioning. PB-05 applies shared command execution and receipt reconciliation to staff setup. Read API.md for common semantics, policies and status. Business behavior and access are governed by SRS.md; x-roles are maximum candidate roles, not authorization grants. Requester context is personal even for staff accounts."
   },
   "servers": [
     {

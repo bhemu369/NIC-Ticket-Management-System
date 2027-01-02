@@ -1,0 +1,7 @@
+import axios from "axios";
+
+export const apiClient = axios.create({
+	baseURL: "/api/v1",
+	allowAbsoluteUrls: false,
+	timeout: 15_000,
+});
