@@ -82,12 +82,14 @@ export function AccountPanel({
 	name,
 	admin,
 	participant,
-	staff,
+	staffAssigned,
+	staffProvisioned,
 }: {
 	name: string;
 	admin: boolean;
 	participant: boolean;
-	staff: boolean;
+	staffAssigned: boolean;
+	staffProvisioned: boolean;
 }) {
 	const { submit, busy, error } = useAuth();
 	return (
@@ -98,14 +100,15 @@ export function AccountPanel({
 			</div>
 			{admin ? (
 				<StaffSetup />
-			) : participant ? (
-				<a href="/requester">Open requester workspace</a>
 			) : (
-				<p>
-					{staff
-						? "Staff account ready. Contact your division for your assignment."
-						: "Pilot access requires individual approval. Contact your division administrator."}
-				</p>
+				<>
+					{staffAssigned && <p>Your staff assignment is active.</p>}
+					{staffProvisioned && !staffAssigned && <p>Your staff account is ready. Contact your division for your assignment.</p>}
+					{participant && <a href="/requester">Open requester workspace</a>}
+					{!participant && !staffProvisioned && !staffAssigned && (
+						<p>Pilot access requires individual approval. Contact your division administrator.</p>
+					)}
+				</>
 			)}
 			<Button disabled={busy} onClick={() => submit("sign-out", {})}>
 				Sign out

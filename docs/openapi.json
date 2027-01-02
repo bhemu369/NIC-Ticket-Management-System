@@ -3673,6 +3673,7 @@
           "divisionRole": {"anyOf": [{"type": "string", "enum": ["hod"]}, {"type": "null"}]},
           "projects": {
             "type": "array",
+            "description": "One entry per authorized project and role pair. A project can appear with multiple roles.",
             "items": {
               "type": "object",
               "properties": {"projectId": {"$ref": "#/components/schemas/Id"}, "role": {"$ref": "#/components/schemas/Role"}},

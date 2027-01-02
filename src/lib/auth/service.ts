@@ -66,10 +66,12 @@ export async function identity(headers: Headers) {
 		admin: boolean;
 		participant: boolean;
 		staff: boolean;
+		staffProvisioned: boolean;
 	}>(sql`
     SELECT a.id::text, a.display_name AS "displayName",
       EXISTS (SELECT FROM ptm.admin_assignment WHERE account_id=a.id) AS admin,
       EXISTS (SELECT FROM ptm.participant WHERE account_id=a.id) AS participant,
+      EXISTS (SELECT FROM ptm.staff_eligibility WHERE account_id=a.id) AS "staffProvisioned",
       (EXISTS (SELECT FROM ptm.division WHERE hod_id=a.id)
        OR EXISTS (SELECT FROM ptm.project WHERE pm_id=a.id)
        OR EXISTS (SELECT FROM ptm.project_member WHERE account_id=a.id AND state='active')) AS staff

@@ -18,7 +18,8 @@ async function Account() {
 			name={actor.displayName}
 			admin={actor.admin}
 			participant={actor.participant}
-			staff={actor.staff}
+			staffAssigned={actor.staff}
+			staffProvisioned={actor.staffProvisioned}
 		/>
 	);
 }

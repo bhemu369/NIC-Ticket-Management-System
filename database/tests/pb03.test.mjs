@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 
-test("PB-03 authentication and provisioning", {skip: !process.env.PGLITE_MODULE}, async t => {
+test("PB-03 authentication and PB-04 authorization", {skip: !process.env.PGLITE_MODULE}, async t => {
   const { PGlite } = await import(process.env.PGLITE_MODULE);
   const hooks = registerHooks({resolve(specifier, context, next) {
     if (specifier === "@electric-sql/pglite") return next(process.env.PGLITE_MODULE);
@@ -40,7 +40,9 @@ test("PB-03 authentication and provisioning", {skip: !process.env.PGLITE_MODULE}
   });
   const { POST } = await import("../../src/app/api/auth/[...all]/route.ts");
   const { GET: me } = await import("../../src/app/api/v1/me/route.ts");
-  const { provision } = await import("../../src/lib/auth/provision.ts");
+  const { POST: createStaff } = await import("../../src/app/api/v1/admin/accounts/route.ts");
+  const { GET: readReceipt } = await import("../../src/app/api/v1/command-receipts/[attempt]/route.ts");
+  const { identity } = await import("../../src/lib/auth/service.ts");
   const { issueLink, resetPassword, mailer } = await import("../../src/lib/auth/recovery.ts");
   rejectDelivery = true;
   await assert.rejects(mailer()("test@example.test", "synthetic"), /Mail delivery failed/);
@@ -65,7 +67,7 @@ test("PB-03 authentication and provisioning", {skip: !process.env.PGLITE_MODULE}
   assert.equal((await account(admin)).status,403);
   const staff = {email:"staff@example.test",displayName:"Staff",targetRole:"hod",projectId:null};
   const attempt = crypto.randomUUID();
-  const setup = (draft, cookie=admin) => provision(request("/api/v1/admin/accounts",draft,cookie,attempt));
+  const setup = (draft, cookie=admin) => createStaff(request("/api/v1/admin/accounts",draft,cookie,attempt));
   assert.equal((await setup(staff)).status,403);
   await pg.exec("INSERT INTO ptm.admin_assignment(account_id) SELECT id FROM ptm.account");
   assert.equal((await account(admin)).status,200);
@@ -73,23 +75,88 @@ test("PB-03 authentication and provisioning", {skip: !process.env.PGLITE_MODULE}
   assert.equal((await setup({...staff,email})).status,409);
   const created = await setup(staff);
   assert.equal(created.status,201);
+  const receipt = (cookie, path = created.headers.get("Location")) =>
+    readReceipt(request(path, null, cookie), {params: Promise.resolve({attempt})});
   assert.equal((await setup(staff)).status,200);
   assert.deepEqual(deliveries, [staff.email]);
   assert.equal((await setup({...staff,displayName:"Changed"})).status,409);
-  assert.equal((await provision(request(created.headers.get("Location"),null,admin),attempt)).status,200);
+  assert.equal((await receipt(admin)).status,200);
   assert.ok(link);
   assert.equal(await resetPassword(link,password),true);
   const worker = await session("sign-in/email",{email:staff.email,password});
-  assert.equal((await account(worker)).status,200);
+  const actorFor = cookie => identity(new Headers({cookie}));
+  assert.equal((await account(worker)).status,403);
+  const pendingHod = await actorFor(worker);
+  assert.equal(pendingHod.staffProvisioned, true);
+  assert.equal(pendingHod.staff, false);
   assert.equal((await setup(staff,worker)).status,403);
-  assert.equal((await provision(request(created.headers.get("Location"),null,worker),attempt)).status,403);
+  assert.equal((await receipt(worker)).status,403);
   await pg.exec("INSERT INTO ptm.division(hod_id) SELECT account_id FROM ptm.staff_eligibility; INSERT INTO ptm.project(code,name,purpose,zone_name,state) VALUES ('X','X','X','UTC','setup')");
+  const staffSessions = {};
+  const staffAccountIds = {};
   for (const targetRole of ["team_member","project_manager"]) {
     const draft = {...staff,targetRole,email:targetRole+"@example.test",projectId:"1"};
     assert.equal((await setup({...draft,projectId:"2"})).status,404);
-    assert.equal((await provision(request("/api/v1/admin/accounts",draft,admin))).status,201);
+    const response = await createStaff(request("/api/v1/admin/accounts", draft, admin));
+    assert.equal(response.status, 201);
+    staffAccountIds[targetRole] = (await response.json()).resultRef;
+    assert.equal(await resetPassword(link, password), true);
+    staffSessions[targetRole] = await session("sign-in/email", {email: draft.email, password});
+    assert.equal((await account(staffSessions[targetRole])).status, 403);
   }
   assert.equal((await pg.query("SELECT count(*) FROM ptm.project_member")).rows[0].count,0);
+  async function assertContexts(cookie, projects, divisionRole = null, adminRole = false) {
+    const response = await account(cookie);
+    assert.equal(response.status, 200);
+    const context = await response.json();
+    assert.deepEqual(context.projects, projects);
+    assert.equal(context.divisionRole, divisionRole);
+    assert.equal(context.adminRole, adminRole);
+  }
+
+  await t.test("An appointment takes effect on the existing session", async () => {
+    await assertContexts(worker, [], "hod");
+    assert.equal((await actorFor(worker)).staff, true);
+    await assertContexts(admin, [], null, true);
+    assert.equal((await receipt(admin, created.headers.get("Location") + "&projectId=2")).status, 404);
+  });
+
+  await t.test("PM, member and personal grants stay scoped and revoke on the next request", async () => {
+    const project = "1";
+    const member = staffAccountIds.team_member;
+    const pm = staffAccountIds.project_manager;
+    const requesterContext = {projectId: project, role: "requester"};
+    const memberContext = {projectId: project, role: "team_member"};
+    const pmContext = {projectId: project, role: "project_manager"};
+    // A second project has a real participant; neither staff account should see it.
+    await pg.exec("INSERT INTO ptm.project(code,name,purpose,zone_name,state) VALUES ('Y','Y','Y','UTC','setup')");
+    const personal = await session("sign-up/email", {email:"participant@example.test", password, name:"Participant"});
+    const personalActor = await actorFor(personal);
+    await pg.query("INSERT INTO ptm.participant(account_id,project_id) VALUES ($1,2)", [personalActor.id]);
+    await assertContexts(personal, [{projectId:"2", role:"requester"}]);
+
+    await pg.query("UPDATE ptm.project SET pm_id=$1 WHERE id=$2", [pm, project]);
+    await assertContexts(staffSessions.project_manager, [pmContext]);
+    await pg.query("INSERT INTO ptm.participant(account_id,project_id) VALUES ($1,$2),($3,$2)", [member, project, pm]);
+    await assertContexts(staffSessions.project_manager, [pmContext, requesterContext]);
+
+    await pg.query("INSERT INTO ptm.project_member(account_id,project_id,state) VALUES ($1,$2,'invited')", [member, project]);
+    await assertContexts(staffSessions.team_member, [requesterContext]);
+    const changeMembership = state => pg.query(
+      "UPDATE ptm.project_member SET state=$1 WHERE account_id=$2 AND project_id=$3", [state, member, project]);
+    await changeMembership("active");
+    await assertContexts(staffSessions.team_member, [requesterContext, memberContext]);
+    assert.equal((await receipt(staffSessions.team_member)).status, 403);
+    await changeMembership("removed");
+    await assertContexts(staffSessions.team_member, [requesterContext]);
+    assert.equal((await actorFor(staffSessions.team_member)).staff, false);
+    await pg.query("DELETE FROM ptm.participant WHERE project_id=$1", [project]);
+    assert.equal((await account(staffSessions.team_member)).status, 403);
+    await assertContexts(staffSessions.project_manager, [pmContext]);
+    await pg.query("UPDATE ptm.project SET pm_id=NULL WHERE id=$1", [project]);
+    assert.equal((await account(staffSessions.project_manager)).status, 403);
+    await assertContexts(personal, [{projectId:"2", role:"requester"}]);
+  });
   const two = await session("sign-in/email",{email,password});
   const unknown = await auth("request-password-reset",{email:"unknown@example.test"});
   const known = await auth("request-password-reset",{email});

@@ -12,19 +12,15 @@ export async function GET(request: Request) {
 		} = await db().execute(sql`
       SELECT EXISTS (SELECT FROM ptm.division WHERE hod_id=${id}) AS hod,
         COALESCE((SELECT json_agg(json_build_object('projectId',contexts.project_id::text,'role',contexts.role)
-          ORDER BY contexts.project_id)
+          ORDER BY contexts.project_id, contexts.role)
           FROM (
-            SELECT p.id AS project_id,
-              CASE WHEN p.pm_id=${id} THEN 'project_manager'
-                WHEN EXISTS (SELECT FROM ptm.project_member m
-                  WHERE m.project_id=p.id AND m.account_id=${id} AND m.state='active') THEN 'team_member'
-                ELSE 'requester' END AS role
-            FROM ptm.project p
-            WHERE p.pm_id=${id}
-              OR EXISTS (SELECT FROM ptm.project_member m
-                WHERE m.project_id=p.id AND m.account_id=${id} AND m.state='active')
-              OR EXISTS (SELECT FROM ptm.participant participant
-                WHERE participant.project_id=p.id AND participant.account_id=${id})
+            SELECT id AS project_id, 'project_manager' AS role
+            FROM ptm.project WHERE pm_id=${id}
+            UNION ALL
+            SELECT project_id, 'team_member' FROM ptm.project_member
+            WHERE account_id=${id} AND state='active'
+            UNION ALL
+            SELECT project_id, 'requester' FROM ptm.participant WHERE account_id=${id}
           ) contexts), '[]') AS projects`);
 		return Response.json(
 			{
