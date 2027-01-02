@@ -1,15 +1,15 @@
 # PB-03 · Authentication verification
 
-**In review** · Development · Synthetic identities
+**Done** · Development · Synthetic integration checks and owner-confirmed live provider checks
 
 | Check          | Result                                                                                                                                                                                                                                     |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Migration 0002 | Neon development migration and grants applied. The rollback fixture passed with 42 expected rejections.                                                                                                                                    |
 | V-01           | Isolated PostgreSQL test passed for session lookup, deactivation and sign-out. Project authorization remains in PB-04.                                                                                                                     |
-| V-24           | Email registration, approval denial, staff provisioning for all three roles, duplicate email rejection, receipt replay and Admin-only access passed. Google authorization redirect passed with synthetic configuration.                    |
-| V-28           | Known and unknown responses matched. The test covered expiry, resend limits, single use, invalidation of other links and revocation of existing sessions. The Resend SDK request and error handling passed with a simulated HTTP response. |
+| V-24           | PB-03 integration test passed registration, approval denial, all three staff roles, duplicate rejection, receipt replay and Admin-only access. Owner confirmed live Google OAuth works; screenshot shows the Admin staff-creation panel and successful account creation. |
+| V-28           | Integration test passed generic responses, expiry, resend limits, single use, token invalidation and session revocation; simulated Resend API handling passed. Owner confirmed live Resend delivery works. |
 
-Live Google callback and mailbox delivery require configured OAuth and Resend credentials. The trusted owner must select the first Admin by identity subject. No live user was provisioned.
+The owner confirmed live Google OAuth and Resend delivery. The first Admin is assigned, and the owner-provided screenshot confirms successful staff account creation from the Admin panel. Production authorization remains in PB-04.
 
 To repeat the temporary integration test, install PGlite in a disposable directory and point the test at its entry module.
 

@@ -54,13 +54,13 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 ### Progress tracker
 
-- **Last updated** — 1 January 2027
+- **Last updated** — 2 January 2027
 - **Current milestone** — M0 · Foundation and access
-- **Current focus** — PB-03 authentication review. Complete Google callback and Resend delivery checks with development credentials. Production authorization remains at M4.
+- **Current focus** — PB-04 authorization. Verify participant, project and role boundaries independently of the UI.
 
 | Sequence | Milestone | Backlog | Status | Completed | Progress |
 | --- | --- | --- | --- | --- | --- |
-| 1 | M0 · Foundation and access | PB-01–06 | Current | 2/6 | 33.3% |
+| 1 | M0 · Foundation and access | PB-01–06 | Current | 3/6 | 50% |
 | 2 | M1 · Ticket intake and triage | PB-07–12 | Upcoming | 0/6 | 0% |
 | 3 | M2 · Incident management and Agile execution | PB-13–20 | Upcoming | 0/8 | 0% |
 | 4 | M3 · Delivery and user recovery | PB-21–24 | Upcoming | 0/4 | 0% |
@@ -71,8 +71,8 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 | Overall progress | Completed | Remaining | Progress |
 | --- | --- | --- | --- |
-| Development through pilot readiness (M0–M4) | 2/28 | 26 | 7.1% |
-| Mandatory roadmap including pilot evaluation (M0–M5) | 2/29 | 27 | 6.9% |
+| Development through pilot readiness (M0–M4) | 3/28 | 25 | 10.7% |
+| Mandatory roadmap including pilot evaluation (M0–M5) | 3/29 | 26 | 10.3% |
 
 Progress = Done backlog items ÷ total items in the selected scope × 100, rounded to one decimal when needed. This is a count of completed items, not an estimate of work hours or release readiness. Exclude optional and future work from mandatory progress. PB-07 and PB-09 have prototype work only. Completion credit requires acceptance evidence and Definition of Done.
 
@@ -107,7 +107,7 @@ Existing mandatory prototypes are marked In progress even where subsequent integ
 | --- | --- | --- | --- | --- | --- |
 | PB-01 | Done | **Engineering foundation.** Verify development migration 0001, private evidence access and environment safeguards. Review schema and contract gaps before implementation. | PR-32, PR-33 | — | Development baseline checks pass; document discrepancies and remediation. V-18, V-22 contribute to later readiness. See [PB-01 verification](verification/PB-01-VERIFICATION.md). |
 | PB-02 | Done | **Pilot and access decisions.** Resolve participant eligibility, project roles, intake, recovery and file policy. | PR-03, PR-04, PR-06, PR-10, D-01, D-02, D-06 | — | Development decisions confirmed and related contracts aligned. See the [PB-02 decision record](verification/PB-02-DECISION-RECORD.md). |
-| PB-03 | In review | **Authentication.** Replace mock sign-in. Migrate Better Auth identities and sessions separately. Map authenticated identities to domain accounts and implement Admin-controlled staff provisioning. | PR-03 | PB-01, PB-02 | V-01, V-24, V-28. [Verification record](verification/PB-03-VERIFICATION.md). Google callback and Resend delivery pending. Complete authorization checks with PB-04. |
+| PB-03 | Done | **Authentication.** Replace mock sign-in. Migrate Better Auth identities and sessions separately. Map authenticated identities to domain accounts and implement Admin-controlled staff provisioning. | PR-03 | PB-01, PB-02 | V-01, V-24, V-28 passed. Owner confirmed Google OAuth and Resend; Admin panel staff creation succeeded. [Verification record](verification/PB-03-VERIFICATION.md). Authorization boundaries continue in PB-04. |
 | PB-04 | Planned | **Authorization.** Enforce approved participant, project and role boundaries independently of the UI. | PR-03, PR-04 | PB-03 | V-01, V-18, V-24. Reject unauthorized staff activation, Admin self-promotion and cross-project access. Verify file permissions with PB-08. |
 | PB-05 | Planned | **Reliable commands and client integration.** Introduce shared safe-write, audit, revision and receipt behavior; use the selected Axios and Redux Toolkit conventions where needed for real client flows. | PR-06, PR-32 | PB-01, PB-04 | V-03, V-19: repeated and stale commands do not corrupt records; interface matches the API contract. |
 | PB-06 | Planned | **Projects and membership.** Implement the approved PM appointment, membership and handover rules. | PR-01, PR-02 | PB-04, PB-05 | V-01, V-02. For direct access, verify a new migration, no automatic activation of invitees, revocation, re-addition, transfer and archival. |

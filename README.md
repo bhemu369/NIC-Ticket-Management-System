@@ -29,7 +29,7 @@ pnpm dev
 
 Open [http://localhost:3000/login](http://localhost:3000/login) to register or sign in. Set `BETTER_AUTH_URL` to the application origin and generate a private `BETTER_AUTH_SECRET` with `openssl rand -base64 48`. Configure Google credentials with the callback `http://localhost:3000/api/auth/callback/google` for local use. Set `RESEND_API_KEY` and `RESEND_FROM` for password links. Use `onboarding@resend.dev` for delivery to your own Resend account email. For other recipients, use a sender on a verified domain.
 
-The trusted development owner can assign the first Admin with `pnpm db:bootstrap-admin` using `ADMIN_SUBJECT_REF` in the migration profile. Use the independently confirmed Better Auth user ID of the designated account. Participant access requires an explicit owner grant in `ptm.participant` for the account and project.
+After the designated person has signed in once, the trusted development owner can assign the first Admin with `pnpm db:bootstrap-admin person@example.gov.in`. The command resolves that email to its Better Auth identity and audits the one-time assignment. Participant access requires a separate explicit owner grant in `ptm.participant` for the account and project.
 
 ## Project structure
 

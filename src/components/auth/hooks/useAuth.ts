@@ -55,6 +55,10 @@ export function useAuth() {
 	}
 
 	const google = () =>
-		submit("sign-in/social", { provider: "google", callbackURL: "/account", errorCallbackURL: "/login?error=google" });
+		submit("sign-in/social", {
+			provider: "google",
+			callbackURL: "/account",
+			errorCallbackURL: "/login?error=google",
+		});
 	return { busy, error, submit, credentials, google };
 }
