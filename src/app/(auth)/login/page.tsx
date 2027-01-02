@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginPanel } from "@/components/auth";
+import { SignInForm } from "@/components/auth/SignInForm";
 
 export const metadata: Metadata = {
 	title: "Sign in — NICdesk Operations Workspace",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-	return <LoginPanel />;
+	return <SignInForm />;
 }

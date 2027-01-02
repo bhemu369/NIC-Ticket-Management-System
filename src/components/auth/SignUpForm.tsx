@@ -1,101 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { Button, InputField, PasswordField } from "@/components/ui";
-import { useAuth } from "./useAuth";
+import Link from "next/link";
+import { AuthHeading, AuthSubmit, Field, GoogleOption, linkStyle } from "./AuthControls";
+import { useAuth } from "./hooks/useAuth";
 
-interface SignUpFormProps {
-	onSignIn: () => void;
-}
-
-export function SignUpForm({ onSignIn }: SignUpFormProps) {
-	const [fullName, setFullName] = useState("");
-	const [email, setEmail] = useState("");
+export function SignUpForm() {
 	const { busy, error, credentials, google } = useAuth();
-	const [password, setPassword] = useState("");
 
 	return (
-		<form onSubmit={credentials} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
-			<div className="flex flex-col gap-1">
-				<h3 className="font-title text-title-md text-light-on-surface">Create an account</h3>
-				<p className="font-body text-body-sm text-light-on-surface-variant">
-					Register as a requester. Pilot access requires individual approval.
-				</p>
-			</div>
-
-			<div className="flex flex-col gap-3">
-				<InputField
-					id="signup-name"
-					name="name" required pattern={".*\\S.*"}
-					type="text"
-					autoComplete="name"
-					label="Full name"
-					placeholder="Maya Kulkarni"
-					value={fullName}
-					onChange={(event) => setFullName(event.target.value)}
-				/>
-
-				<InputField
-					id="signup-email"
-					name="email" required
-					type="email"
-					autoComplete="email"
-					label="Email address"
-					placeholder="name@division.gov.in"
-					value={email}
-					onChange={(event) => setEmail(event.target.value)}
-				/>
-
-				<PasswordField
-					id="signup-password"
-					name="password" required minLength={8} maxLength={128}
-					autoComplete="new-password"
-					label="Password"
-					placeholder="Create a strong password"
-					value={password}
-					onChange={(event) => setPassword(event.target.value)}
-				/>
-
-			</div>
-
-			<Button
-				type="submit" disabled={busy}
-				variant="primary"
-				size="lg"
-				fullWidth
-				leftIcon={
-					<svg
-						className="w-[18px] h-[18px]"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.75"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-						<circle cx="9" cy="7" r="4" />
-						<line x1="19" y1="8" x2="19" y2="14" />
-						<line x1="22" y1="11" x2="16" y2="11" />
-					</svg>
-				}
-			>
-				Create account
-			</Button>
-			<Button variant="secondary" disabled={busy} onClick={google}>Continue with Google</Button>
-			{error && <p role="alert">{error}</p>}
-
-			<div className="pt-3 border-t border-light-outline-variant flex items-center justify-center gap-1">
-				<span className="font-body text-body-sm text-light-on-surface-variant">Already have an account?</span>
-				<button
-					type="button"
-					onClick={onSignIn}
-					className="text-light-tertiary hover:underline font-label text-label-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-xs"
-				>
-					Sign in
-				</button>
-			</div>
+		<form method="post" onSubmit={credentials} className="flex flex-col gap-4 [@media(max-height:800px)]:gap-3">
+			<AuthHeading title="Create an account">Sign up to report issues. Pilot access requires individual approval.</AuthHeading>
+			<GoogleOption busy={busy} onClick={google} />
+			<Field id="signup-name" name="name" type="text" autoComplete="name" pattern={".*\\S.*"}
+				label="Full name" placeholder="Your full name" />
+			<Field id="signup-email" name="email" type="email" autoComplete="email"
+				label="Email address" placeholder="name@example.com" />
+			<Field id="signup-password" name="password" type="password" autoComplete="new-password"
+				minLength={8} maxLength={128} label="Password" placeholder="New password"
+				hint="Use at least 8 characters." />
+			<AuthSubmit busy={busy} error={error}>Create account</AuthSubmit>
+			<p className="text-center text-sm text-light-on-surface-variant">
+				Already have an account? <Link href="/login" className={linkStyle}>Sign in</Link>
+			</p>
 		</form>
 	);
 }

@@ -11,7 +11,7 @@ export default function RequesterLayout({ children }: { children: ReactNode }) {
 async function RequesterAccess({ children }: { children: ReactNode }) {
 	const actor = await identity(await headers()).catch(() => null);
 	if (!actor) redirect("/login");
-	if (!actor.participant || actor.admin) redirect("/");
+	if (!actor.participant || actor.admin) redirect("/account");
 	return (
 		<div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface font-body">
 			<RequesterHeader name={actor.displayName} />

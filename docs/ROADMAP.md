@@ -21,6 +21,7 @@ NICdesk's own project backlogs, boards, sprints and Agile metrics are product fe
 | Area | State on 1 January 2027 |
 | --- | --- |
 | Application foundation | Next.js, React, TypeScript and Tailwind CSS configured. |
+| UI components | Prefer Aceternity UI where its components fit; build small shared Tailwind controls for the remaining product UI and use Lucide React for icons. See [UI implementation guidance](LLD.md#ui-components-and-accessibility). |
 | Data and evidence | Neon development migrations through 0002 and runtime grants verified. Private bucket round trip verified in PB-01. |
 | User experience | Sign-in, recovery and staff setup are implemented. Requester screens use prototype data behind the participant check. |
 | Engineering contracts | PRD, SRS, HLD, LLD, ERD, schema and API/OpenAPI drafts are available for review. |

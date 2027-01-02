@@ -310,6 +310,16 @@ Scheduled sweeps find missed clock checks, reviews and pending communications af
 
 - Share the authorized board/list query and command path. Show missing data using SRS conventions; recheck export preparation and retrieval permissions. On conflict refresh affected data, retain safe draft and focus an accessible explanation.
 
+### UI components and accessibility
+
+Use Aceternity UI first when its component fits the interaction, and use small shared Tailwind controls for needs it does not cover. Keep the same visual tokens across requester, staff and public screens.
+
+- **Aceternity UI** provides selected visual and interactive components, such as the animated input and landing page examples. Prefer its existing components when they improve clarity; do not add a component or dependency just to use the library. Respect `prefers-reduced-motion` and keep all content and actions available with animation disabled.
+- **Shared Tailwind controls** cover common product behavior Aceternity does not provide. Keep one implementation for each control, use native HTML elements where they meet the need, and keep interaction state inside the feature that owns it.
+- **Lucide React** (`lucide-react`) provides interface icons. Give icon-only controls an accessible name, hide decorative icons from assistive technology and pair status icons with text.
+
+Check keyboard navigation, visible focus, accessible labels and errors, and layout at 320 CSS pixels and 200% zoom under [SRS NFR-07, NFR-08 and NFR-15](SRS.md#usability-and-accessibility).
+
 ### Client state and requests
 
 Redux Toolkit is for client state shared across components, not a second authoritative copy of the database. Axios handles interactive HTTP requests; server-rendered components access authorized services directly.

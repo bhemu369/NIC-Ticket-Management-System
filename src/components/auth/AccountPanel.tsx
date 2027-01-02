@@ -2,7 +2,8 @@
 
 import { useState, useRef } from "react";
 import { Button, InputField } from "@/components/ui";
-import { useAuth } from "./useAuth";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { useAuth } from "./hooks/useAuth";
 
 function StaffSetup() {
 	const [role, setRole] = useState("hod");
@@ -91,7 +92,10 @@ export function AccountPanel({
 	const { submit, busy, error } = useAuth();
 	return (
 		<main className="mx-auto w-full max-w-md flex flex-col gap-5 p-6">
-			<h1 className="font-headline text-headline-lg">{name}</h1>
+			<div className="flex items-center justify-between gap-3">
+				<h1 className="font-headline text-headline-lg">{name}</h1>
+				<ThemeToggle />
+			</div>
 			{admin ? (
 				<StaffSetup />
 			) : participant ? (

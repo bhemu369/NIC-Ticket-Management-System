@@ -66,7 +66,7 @@ flowchart TD
 
 | Layer | Technology / responsibility |
 | --- | --- |
-| UI | Next.js App Router, React, TypeScript and Tailwind CSS; Redux Toolkit for shared client state (planned). |
+| UI | Next.js App Router, React, TypeScript and Tailwind CSS. Prefer Aceternity UI components where they fit the interaction; use small shared Tailwind controls for the remaining app needs and Lucide React for icons. Redux Toolkit is planned for shared client state. See [UI components and accessibility](LLD.md#ui-components-and-accessibility). |
 | Requests | Axios for interactive same-origin business requests (planned); Server Components invoke authorized services directly. |
 | Application | Next.js server and Route Handlers enforce authorization and call business modules. Better Auth uses PostgreSQL-backed sessions. |
 | Database | PostgreSQL 18 on Neon; Drizzle ORM for typed queries and transactions. Reviewed SQL owns physical schema changes. |
