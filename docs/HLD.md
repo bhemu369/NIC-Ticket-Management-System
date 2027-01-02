@@ -1,8 +1,8 @@
 # Project-Based Ticket Management System
 
-**High-Level Design (HLD)** · NIC-PTM-HLD v0.7 · 31 December 2026 · Draft for engineering review
+**High-Level Design (HLD)** · NIC-PTM-HLD v0.9 · 1 January 2027 · Draft for engineering review
 
-**Inputs:** [PRD](PRD.md), [SRS](SRS.md) · **Change:** Clarified access, release coverage and worker responsibilities.
+**Inputs** — [PRD](PRD.md) · [SRS](SRS.md) · [Pilot development decisions](verification/PB-02-DECISION-RECORD.md)
 
 [Architecture](#1-architecture-overview) · [Deployment](#3-containers-and-deployment) · [Modules](#4-module-ownership) · [Protection](#6-access-and-data-protection) · [Operations](#7-reliability-and-operations) · [Decisions](#8-decisions-and-review)
 
@@ -25,10 +25,10 @@ Why this architecture?
 
 | Area | Current state |
 | --- | --- |
-| Next.js UI | Prototype screens with mock data |
-| Database | 37-table baseline deployed on Neon development. Migration 0001 and updated query mappings are included in the repository. |
+| Next.js UI | Authentication and staff setup with requester prototypes |
+| Database | PostgreSQL 18 on Neon development, 40 domain tables and five identity tables through migration 0002. |
 | Evidence storage | Private development bucket and server-side storage adapter configured |
-| Authentication, live ticket and staff workflows | Planned |
+| Authentication | Better Auth with email and password. Google and Resend require provider configuration. |
 | Redux Toolkit and Axios integration | Planned |
 | Background worker | Planned |
 | Production | Reserved; domain migrations not deployed |
@@ -39,9 +39,9 @@ This document defines component boundaries and technology decisions. The [LLD](L
 
 ## 2. System context
 
-The requester portal and staff workspace share the application. The four roles and their project-specific permissions are defined in [SRS §2.2](SRS.md#22-role-boundaries). There is no tenant layer.
+The requester portal and staff workspace share one application and a single NIC division. [SRS §2.2](SRS.md#22-role-boundaries) defines the four business roles and the separate account-provisioning Admin. Account setup is separate from PM appointment, membership and access to project records.
 
-The pilot operates without external project integrations. It may provide approved guidance to the existing NIC Service Desk but does not exchange records with it. Official cut-offs come from approved sources outside this system.
+The proposed pilot uses direct portal intake. It has no data exchange with the existing NIC Service Desk. Official cut-offs come from approved sources outside this system.
 
 Retain intake origin and confirmation source so a future embedded feedback SDK can reuse the intake module. Automated recovery signals and cross-project correlation remain deferred.
 
@@ -59,16 +59,20 @@ flowchart TD
     W -->|Authorized files| F[("Private evidence bucket")]
     J["Background worker"] -->|Jobs and updates| D
     J -->|File validation| F
+    W -.->|Proposed sign-in| I["Google"]
+    W -.->|Account recovery| M["Approved mail service"]
+    J -.->|Ticket alerts| M
 ```
 
 | Layer | Technology / responsibility |
 | --- | --- |
-| UI | Next.js App Router, React, TypeScript and Tailwind CSS; Redux Toolkit for shared client state (planned). |
+| UI | Next.js App Router, React, TypeScript and Tailwind CSS. Prefer Aceternity UI components where they fit the interaction; use small shared Tailwind controls for the remaining app needs and Lucide React for icons. Redux Toolkit is planned for shared client state. See [UI components and accessibility](LLD.md#ui-components-and-accessibility). |
 | Requests | Axios for interactive same-origin business requests (planned); Server Components invoke authorized services directly. |
-| Application | Next.js server and Route Handlers enforce authorization and call business modules. Better Auth with PostgreSQL-backed sessions is selected (planned). |
+| Application | Next.js server and Route Handlers enforce authorization and call business modules. Better Auth uses PostgreSQL-backed sessions. |
 | Database | PostgreSQL 18 on Neon; Drizzle ORM for typed queries and transactions. Reviewed SQL owns physical schema changes. |
 | Evidence | One private `ticket-evidence` bucket per environment; server-side S3-compatible adapter. |
 | Worker | Planned supervised Node.js process for durable jobs, notices, validation and scheduled checks. No public listener. |
+| External services | Proposed Google sign-in and outbound mail. The auth service owns recovery links. The worker sends ticket alerts separately. Provider approval is pending. |
 
 **Request path:** The browser sends an interactive request to Next.js. The server checks identity and permissions, invokes the responsible module, then reads or writes through Drizzle and returns an authorized result. Server-rendered views and Route Handlers use the same business rules. See [LLD client state and requests](LLD.md#client-state-and-requests).
 
@@ -81,7 +85,7 @@ flowchart TD
 
 Maintain exactly these two persistent Neon branches, with independent endpoints, runtime credentials and evidence buckets. Never refresh development from live personal data or evidence. Use disposable local databases for isolated tests. Promote reviewed migrations rather than replacing branches. See the [README](../README.md#environment-configuration) for local connection configuration.
 
-**Production readiness:** Neon development was reviewed in Singapore on PostgreSQL 18.7. At review, the Free plan provided a six-hour restore window and no protected branches. Provider and data location approval, branch protection or equivalent release controls, separate production credentials, capacity and tested database/file recovery are required before live NIC data. Development verification does not establish production readiness.
+**Production readiness** — The development review recorded Singapore hosting, a six-hour restore window and no protected branches. Recheck provider settings, data location, release controls, credentials, capacity and recovery for both the database and files before live use.
 
 ## 4. Module ownership
 
@@ -120,7 +124,7 @@ sequenceDiagram
     J->>D: Record notice and job completion
 ```
 
-An **obligation** is the PM's actual outstanding action, visible in the project queue. A **notice** is the alert that draws attention to it. The **outbox** is a database-backed list of pending tasks saved in the same transaction as the business change. If the worker is unavailable, the PM's action still exists and the task can be retried later.
+An **obligation** is the PM's outstanding action. A **notice** is an in-app alert. The **outbox** keeps pending tasks in the same database transaction as the business change. A worker outage delays the alert while the action stays visible in the queue. An approved email channel delivers a link to the protected application without ticket content.
 
 ### Other architectural guarantees
 
@@ -141,7 +145,8 @@ Authentication establishes who the user is. Authorization establishes what that 
 
 - Establish identity with application-managed Better Auth. Check current project membership, role, resource relationship and audience on each protected operation. Restrict reads before filtering or aggregation. Do not expose private record existence or use shared caches for protected responses.
 - Use dedicated database identities: pooled TLS runtime access for the web and planned worker; direct owner access only for migrations. No browser database or bucket access with service credentials.
-- Invitations grant team access only after acceptance. Only the PM handles private tickets on the staff side. Keep requester conversations separate from staff notes. HoD aggregate oversight does not grant access to private evidence. Optional exports and guidance require access checks and approved audience.
+- Direct team access after PM approval depends on the proposed membership migration. The server checks active grants independently of the sign-in provider.
+- Limit private staff conversations to the managing PM. Give the PM and active team members access to authorized project ticket files under [SRS IN-08](SRS.md#evidence-access-and-retention). HoD and Admin have no staff ticket-file access. Keep internal notes separate from requester replies.
 - Quarantine files until validated. Store generated immutable object keys and metadata in PostgreSQL; file bytes remain private. Restrict each download to authorized, validated objects. Keep text intake available if evidence fails.
 - Use encrypted transport and storage, secret management, protected history and approved retention/holds. Exclude secrets and private content from logs and alerts.
 

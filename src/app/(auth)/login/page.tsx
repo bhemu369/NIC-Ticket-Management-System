@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BrandPanel, LoginPanel } from "@/components/auth";
+import { SignInForm } from "@/components/auth/SignInForm";
 
 export const metadata: Metadata = {
 	title: "Sign in — NICdesk Operations Workspace",
@@ -7,10 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-	return (
-		<div className="min-h-screen grid grid-cols-1 lg:grid-cols-12">
-			<BrandPanel />
-			<LoginPanel />
-		</div>
-	);
+	return <SignInForm />;
 }

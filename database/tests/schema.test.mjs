@@ -31,9 +31,9 @@ test("runtime requires TLS, a pooled branch and the intended role", () => {
 
 test("every domain table has a typed Drizzle mapping and primary key", () => {
   const baseline = readFileSync(new URL("../../docs/schema.sql", import.meta.url), "utf8");
-  const names = [...baseline.matchAll(/^CREATE TABLE (\w+) \(/gm)].map(m => m[1]).sort();
+  const names = [...baseline.matchAll(/^CREATE TABLE (?:ptm\.)?(\w+) \(/gm)].map(m => m[1]).sort();
   const tables = Object.values(schema).filter(v => is(v, Table));
-  assert.equal(names.length, 37);
+  assert.equal(names.length, 40);
   assert.deepEqual(tables.map(getTableName).sort(), names);
   for (const table of tables) {
     const cfg = getTableConfig(table);
@@ -65,7 +65,7 @@ test("journal migrations match the standalone schema without nested transaction 
   const ddl = (text) => text.slice(text.indexOf("CREATE SCHEMA ptm;")).replace(/\nCOMMIT;\s*$/, "").replace(/\n{2,}/g, "\n").trim();
   assert.equal(ddl(sql), ddl(standalone), "Standalone SQL and the migrations have diverged");
   assert.match(sql, /CREATE SCHEMA ptm;/);
-  assert.equal([...sql.matchAll(/^CREATE TABLE /gm)].length, 37);
+  assert.equal([...sql.matchAll(/^CREATE TABLE /gm)].length, 45);
   assert.doesNotMatch(sql, /^COMMIT;/m);
   assert.ok(migrations[0].sql.length > 60);
 });

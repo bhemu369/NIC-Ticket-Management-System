@@ -1,10 +1,26 @@
-// Query mappings for the PostgreSQL 18 domain schema through migration 0001.
+// Query mappings for the PostgreSQL 18 domain schema through migration 0002.
 // SQL migrations own physical constraints, indexes, foreign keys and triggers.
 // Never use Drizzle push/generate against this query-only projection.
 import { sql } from "drizzle-orm";
 import { bigint, boolean, integer, jsonb, numeric, pgSchema, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const ptm = pgSchema("ptm");
+
+export const adminAssignment = ptm.table("admin_assignment", {
+	singleton: boolean("singleton").default(true).primaryKey(),
+	account_id: bigint("account_id", { mode: "bigint" }).notNull(),
+});
+
+export const staffEligibility = ptm.table("staff_eligibility", {
+	account_id: bigint("account_id", { mode: "bigint" }).primaryKey(),
+	project_id: bigint("project_id", { mode: "bigint" }),
+	target_role: text("target_role").notNull(),
+});
+
+export const participant = ptm.table("participant", {
+	account_id: bigint("account_id", { mode: "bigint" }).notNull(),
+	project_id: bigint("project_id", { mode: "bigint" }).notNull(),
+}, (t) => [primaryKey({ columns: [t.account_id, t.project_id] })]);
 
 export const account = ptm.table("account", {
 	id: bigint("id", { mode: "bigint" }).generatedByDefaultAsIdentity().notNull().primaryKey(),

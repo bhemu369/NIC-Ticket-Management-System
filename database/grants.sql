@@ -2,6 +2,10 @@
 -- Both non-admin login roles must already exist; no secrets belong here.
 GRANT USAGE ON SCHEMA ptm TO app_user, worker_user;
 GRANT SELECT ON ALL TABLES IN SCHEMA ptm TO app_user, worker_user;
+GRANT USAGE ON SCHEMA auth TO app_user;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA auth TO app_user;
+GRANT DELETE ON auth.session, auth.verification TO app_user;
+GRANT INSERT ON ptm.staff_eligibility TO app_user;
 
 -- Web business commands; history and receipts are append-only.
 GRANT INSERT ON ptm.account, ptm.division, ptm.project, ptm.project_member,

@@ -7,13 +7,13 @@ Project-based ticket management for a single NIC division. The product connects 
 | Area | Status |
 | --- | --- |
 | Next.js, TypeScript and Tailwind CSS | Configured |
-| Sign-in and requester screens | Prototype with mock data |
-| Neon PostgreSQL 18 and Drizzle ORM | Development baseline deployed. Migration 0001 prepared for verification. |
+| Sign-in and requester screens | Better Auth sign-in and protected requester prototypes |
+| Neon PostgreSQL 18 and Drizzle ORM | Migrations 0000 and 0001 verified on development in [PB-01](docs/verification/PB-01-VERIFICATION.md) |
 | Evidence object storage | Private bucket and server-side client configured |
-| Better Auth, ticket persistence and staff workflows | Planned |
+| Identity | Migration 0002 applied on development. Staff setup and password recovery require Resend. |
 | Redux Toolkit, Axios and background worker | Planned |
 
-The current screens do not implement authentication or live ticket workflows. The [product requirements](docs/PRD.md) and [software requirements](docs/SRS.md) document the product scope and software requirements under review.
+The [PB-02 decision record](docs/verification/PB-02-DECISION-RECORD.md) defines the development policy. The schema still uses invitations. Production authorization remains pending.
 
 ## Getting started
 
@@ -27,7 +27,9 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000/login](http://localhost:3000/login) for the sign-in prototype or [http://localhost:3000/requester](http://localhost:3000/requester) for the requester workspace.
+Open [http://localhost:3000/login](http://localhost:3000/login) to register or sign in. Set `BETTER_AUTH_URL` to the application origin and generate a private `BETTER_AUTH_SECRET` with `openssl rand -base64 48`. Configure Google credentials with the callback `http://localhost:3000/api/auth/callback/google` for local use. Set `RESEND_API_KEY` and `RESEND_FROM` for password links. Use `onboarding@resend.dev` for delivery to your own Resend account email. For other recipients, use a sender on a verified domain.
+
+After the designated person has signed in once, the trusted development owner can assign the first Admin with `pnpm db:bootstrap-admin person@example.gov.in`. The command resolves that email to its Better Auth identity and audits the one-time assignment. Participant access requires a separate explicit owner grant in `ptm.participant` for the account and project.
 
 ## Project structure
 
@@ -80,6 +82,7 @@ The repository has three main working directories. The following tree shows the 
 │   │   └── meta/
 │   │       └── _journal.json
 │   ├── tests/
+│   │   ├── foundation.test.mjs
 │   │   ├── neon-smoke.mjs
 │   │   ├── schema-checks.sql
 │   │   └── schema.test.mjs
@@ -94,7 +97,10 @@ The repository has three main working directories. The following tree shows the 
 │   ├── API.md
 │   ├── openapi.json
 │   ├── ROADMAP.md
-│   └── schema.sql
+│   ├── schema.sql
+│   └── verification/
+│       ├── PB-01-VERIFICATION.md
+│       └── PB-02-DECISION-RECORD.md
 ├── .env.example
 ├── .gitignore
 ├── neon.ts
@@ -170,7 +176,7 @@ Keep the active variables and their order in `.env.example` and `.env.local` ali
 | `pnpm check` | Generate route types, run TypeScript checks, lint and offline database tests |
 | `pnpm typecheck` | Generate route types and check TypeScript |
 | `pnpm lint` | Run ESLint |
-| `pnpm test:db` | Verify database targets, query mappings and migration parity offline |
+| `pnpm test:db` | Verify database and storage configuration guards, query mappings and migration parity offline |
 | `pnpm smoke:neon` | Check development database and bucket access |
 | `pnpm smoke:neon --write-storage` | Upload, read and delete a synthetic development object |
 | `pnpm db:migrate` | Verify migration history, apply pending SQL and grant runtime access |
@@ -182,7 +188,7 @@ Run `pnpm check` before submitting changes. Use the live Neon commands when work
 
 Keep applied migrations immutable. Add new SQL in [database/migrations/](database/migrations/) and update the [Drizzle query mappings](src/lib/db/schema.ts) in the same change.
 
-The reviewed SQL owns physical constraints, triggers and indexes. The TypeScript mappings are used for typed queries, so avoid schema push against those mappings. The [standalone schema](docs/schema.sql) installs the domain through [0001](database/migrations/0001_workflow_contracts.sql) on an empty database. For an existing development database use `pnpm db:migrate` to apply pending migrations before running the updated application or fixture.
+The reviewed SQL owns physical constraints, triggers and indexes. The TypeScript mappings are used for typed queries, so avoid schema push against those mappings. The [standalone schema](docs/schema.sql) installs the domain and identity tables through [0002](database/migrations/0002_identity.sql) on an empty database. For an existing development database use `pnpm db:migrate` to apply pending migrations before running the updated application or fixture.
 
 Run `pnpm db:check` only on an empty, migrated development database with application processes stopped. The fixture rolls back synthetic records, although identity sequences may advance.
 
@@ -197,7 +203,7 @@ The reserved production branch requires hosting and data-location approval, sepa
 | [HLD](docs/HLD.md) | **How the system fits together:** architecture, boundaries and technology decisions |
 | [LLD](docs/LLD.md) | **How to implement:** coding rules for non-trivial operations such as safe retries, concurrent writes and recovery |
 | [ERD](docs/ERD.md) | **Where data lives:** relationships, table dictionary, integrity and schema reference |
-| [Database schema](docs/schema.sql) | Standalone SQL through migration 0001 |
+| [Database schema](docs/schema.sql) | Standalone SQL through migration 0002 |
 | [API Specification](docs/API.md) | **How clients communicate:** interface conventions, role-scoped endpoints, request/response and error contracts; [OpenAPI contract](docs/openapi.json) |
 | [Product Roadmap & Backlog](docs/ROADMAP.md) | **When / what next:** milestone outcomes, prioritized delivery work, dependencies, iteration planning and pilot readiness |
 

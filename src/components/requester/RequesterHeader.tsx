@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/ThemeToggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { REQUESTER_PROFILE } from "./lib/mock-data";
@@ -11,7 +12,7 @@ const NAV_ITEMS = [
 	{ href: "/requester/new", label: "Report a problem" },
 ];
 
-export function RequesterHeader() {
+export function RequesterHeader({ name }: { name: string }) {
 	const pathname = usePathname();
 
 	return (
@@ -66,8 +67,9 @@ export function RequesterHeader() {
 				</nav>
 			</div>
 
-			<div className="flex items-center gap-3">
-				<div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+			<div className="flex items-center gap-1 sm:gap-3">
+				<ThemeToggle />
+				<div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
 					<span className="font-mono text-mono-sm text-light-primary">{REQUESTER_PROFILE.projectCode}</span>
 					<span className="font-label text-label-md text-light-on-surface">
 						{REQUESTER_PROFILE.projectName}
@@ -79,12 +81,13 @@ export function RequesterHeader() {
 				</div>
 
 				<div
-					className="w-8 h-8 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center font-label text-label-sm shrink-0"
-					title={REQUESTER_PROFILE.name}
-					aria-label={REQUESTER_PROFILE.name}
+					className="hidden sm:flex w-8 h-8 rounded-full bg-light-secondary text-light-on-secondary items-center justify-center font-label text-label-sm shrink-0"
+					title={name}
+					aria-label={name}
 				>
-					{REQUESTER_PROFILE.initials}
+					{name.slice(0, 2).toUpperCase()}
 				</div>
+				<Link href="/account">Account</Link>
 			</div>
 		</header>
 	);

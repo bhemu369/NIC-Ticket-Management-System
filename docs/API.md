@@ -1,22 +1,22 @@
 # Project-Based Ticket Management System
 
-**API Specification** · NIC-PTM-API v0.2 · 31 December 2026 · Draft for engineering review
+**API Specification** · NIC-PTM-API v0.4 · 1 January 2027 · Draft for engineering review
 
-**Inputs:** [PRD](PRD.md), [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md), [ERD](ERD.md)
+**Inputs** — [PRD](PRD.md) · [SRS](SRS.md) · [HLD](HLD.md) · [LLD](LLD.md) · [ERD](ERD.md)
 
-**Machine-readable contract:** [openapi.json](openapi.json) (OpenAPI 3.1.1)
+**Machine-readable contract** — [openapi.json](openapi.json) · OpenAPI 3.1.1 · Draft 0.4.0
 
 [Conventions](#2-api-conventions) · [Security](#3-authentication-and-authorization) · [Commands](#4-write-operations-and-reconciliation) · [Errors](#5-error-contract) · [Endpoint catalog](#6-endpoint-catalog) · [Examples](#7-request-and-response-examples) · [Review](#8-review-and-verification)
 
 ## 1. Purpose and scope
 
-This specification defines the planned HTTP interface used by the NICdesk requester and staff workspaces. It is design-first: the current application contains prototype screens and database adapters, but the business endpoints and authentication are not implemented yet.
+This specification defines the HTTP interface used by the NICdesk requester and staff workspaces. PB-03 implements authentication, current account context, staff provisioning and provisioning receipts.
 
 The OpenAPI document is the authoritative definition of operation IDs, methods, paths, parameters, request bodies and response schemas. This Markdown document explains common interface rules and provides a navigable catalog. Keep the two synchronized; do not copy business transition rules or metric formulas here. The SRS governs behavior, HLD governs architecture, LLD governs processing algorithms, and ERD/SQL govern storage.
 
-**Agreed baseline:** One NIC division, project-level ownership, four roles (HoD, project manager, team member, requester), no multi-tenancy. Next.js, TypeScript, selected Better Auth, Redux Toolkit and Axios, Drizzle ORM with Neon PostgreSQL, private evidence storage, and a planned background worker. Development and production are the only persistent environments.
+**Draft changes since 0.3** — The [PB-02 development decisions](verification/PB-02-DECISION-RECORD.md) confirm Admin-controlled account creation, direct membership and ticket-file access for the PM and active team members. Staff provisioning has no separate verification step. HoD has no ticket-file access.
 
-The contract covers mandatory pilot capabilities, including Agile planning and recovery. Optional voice, known issues, guidance, exports and defect measures remain gated by PRD decisions. It excludes billing, AI intelligence, public SDK endpoints, automatic recovery feeds and integrations with the existing NIC Service Desk.
+The pilot covers one NIC division, project workflows and recovery. Optional publications, exports and defect metrics require approval. The contract excludes public SDK endpoints, automated recovery feeds and Service Desk integration.
 
 ## 2. API conventions
 
@@ -57,7 +57,9 @@ Work item list and board use the same endpoint and filters; grouping into column
 
 ### 3.1 Session boundary
 
-Better Auth is selected for application-managed sessions. Mount its configured handlers at `/api/auth/*` separately from this versioned business API. Its sign-in, sign-out and recovery contracts are owned by the selected library and enabled identity configuration. D-02 must be approved before choosing sign-in methods or enabling signup/recovery flows.
+Better Auth handles sign-in, sign-out and recovery under `/api/auth/*`. These operations sit outside `/api/v1`. See [IAM-01 and IAM-06](SRS.md#31-sign-in-and-project-ownership) for eligibility, recovery limits and revocation.
+
+`POST /admin/accounts` creates a scoped staff account through the auth service. Send `projectId: null` for the single division's HoD, or the target project ID for a PM or team member. The Admin initiates initial credential setup through the configured auth service. No separate identity or email verification is required. Appointment and membership require separate commands. The first Admin is provisioned outside this API.
 
 The browser uses the same-origin session cookie; do not put session tokens into Redux Toolkit, local storage, or Axios logs. Apply secure cookie settings in HTTPS production, verify request origin/CSRF protections for state-changing requests, and deny unknown sessions. Keep CORS restricted to the same origin for the pilot. The OpenAPI cookie name represents the standard Better Auth cookie configuration; confirm actual configured secure prefix/name at integration.
 
@@ -65,14 +67,17 @@ The browser uses the same-origin session cookie; do not put session tokens into 
 
 | Context | Accessible interface |
 | --- | --- |
-| Requester (personal) | `/me/projects`, `/me/invitations`, `/me/tickets`, personal evidence, publications, actions/notices. Staff may use this personal context independently of staff privileges. |
-| Head of Division | Project creation and management, manager appointment/transfer, aggregate reports and escalation responses. No automatic access to private conversations or evidence. |
-| Project manager | Managed project triage, membership, priorities, assignments, planning, review, delivery, recovery and authorized reporting. |
-| Team member | Authorized shared project work, estimates, blockers, dependencies, submission for review and relevant history. No independent private requester evidence, priority confirmation or release approval. |
+| Admin | Own context, staff setup and reconciliation of own setup receipts only. The Admin grant alone returns an empty `projects` list and a null `divisionRole`. |
+| Requester (personal) | `/me/projects`, `/me/tickets`, personal evidence, publications, actions/notices. Staff may use this personal context independently of staff privileges. |
+| Head of Division | Project management, PM appointment, aggregate reports and escalation responses. No ticket-file access through this role. |
+| Project manager | Managed project triage, ticket files, membership, priorities, assignments, planning, review, delivery, recovery and authorized reporting. |
+| Team member | Authorized shared work, estimates, blockers, dependencies, review, related history and validated requester-visible project attachments. |
 
-Every OpenAPI operation lists candidate roles in `x-roles` and SRS requirements in `x-srs`. Cross-cutting access, privacy and command requirements apply via `x-common-srs`. These are maximum intended contexts, **not** authorization grants. Determine identity, current project membership, owner/assignee relationship, record status and permitted audience on every protected request. The requester context on `/me/tickets` and `/me/invitations` applies to every signed-in eligible account, including staff.
+Every OpenAPI operation lists candidate roles in `x-roles` and SRS requirements in `x-srs`. Cross-cutting access, privacy and command requirements apply via `x-common-srs`. These are maximum intended contexts, **not** authorization grants. Determine identity, current project membership, owner/assignee relationship, record status and permitted audience on every protected request. The requester context on `/me/tickets` applies to every signed-in eligible account that has requester access, including staff; the Admin role does not automatically grant ticket access.
 
-Only the managing PM can use staff ticket detail and conversation endpoints. D-06/S-01 approval and a revised contract would be required for selected member access. Personal reports remain accessible to their requester. The `workspace` parameter on personal/staff notice and obligation queries separates those contexts. Saved links, downloads, reports and receipt lookups recheck current access. Missing/inaccessible private references produce the same safe 404 response.
+`GET /me` returns only current contexts: requester projects require a `participant` grant, PM projects require current project ownership, and team-member projects require active membership. `staff_eligibility` is only the intended role/scope recorded during Admin provisioning; it does not grant access until a separate appointment or membership change takes effect. A staff account may also have requester access, but only in projects where it is an approved participant.
+
+Only the managing PM can use staff ticket detail and conversation endpoints. Check metadata and downloads independently under [IN-08](SRS.md#evidence-access-and-retention). Current team members can discover validated requester-visible files from active ticket links in work detail (`ticketAttachments`). HoD and Admin cannot use the staff evidence endpoints. A file reference grants no access to a conversation. Recheck permissions on saved links and receipts. Return the same safe 404 for missing or inaccessible private records.
 
 ## 4. Write operations and reconciliation
 
@@ -84,9 +89,9 @@ The interface maps to the LLD command contract. Use an `Idempotency-Key` header 
 | Retry | Reuse the same UUID, operation, target and validated input. Changed input under the same attempt yields 409. |
 | Revision check | Commands based on displayed mutable state send the resource's `expectedRevision` string in the request body. The server checks current access and compares the revision; stale decisions yield 409. |
 | Confirmation | Return a successful command receipt only after the required transactional writes commit. Creation endpoints return 201 and an authorized relative `Location`; commands return 200. An authorized replay returns 200 with the same reference/time and `replayed: true`. |
-| Uncertain result | If the response is lost, query `GET /command-receipts/{attempt}?operationId=...&projectId=...` using the same context. Omit projectId for division-scoped creation. A protected 404 is not evidence of a safe new attempt if authorization or commit status is uncertain. Reconcile or retry the identical attempt after server recovery, not a new UUID. |
+| Uncertain result | If the response is lost, query `GET /command-receipts/{attempt}?operationId=...&projectId=...` using the same context. Omit `projectId` for project creation and HoD setup. Include it for PM and team setup. A protected 404 is not evidence of a safe new attempt if authorization or commit status is uncertain. Reconcile or retry the identical attempt after server recovery, not a new UUID. |
 
-The server records the stable original receipt and returns a permitted `resourcePath` when one exists. Fetch that resource for current state; a command receipt is not a second mutable copy of the resource. For non-resource actions (for example, a WIP exception approval), `resultRef` identifies the decision. The operation ID used for reconciliation is the exact OpenAPI `operationId`.
+For staff account creation, `Location` points to the authorized receipt URL and `resourcePath` is null. The server records the stable original receipt and returns a permitted `resourcePath` when one exists. Fetch that resource for current state; a command receipt is not a second mutable copy of the resource. For non-resource actions (for example, a WIP exception approval), `resultRef` identifies the decision. The operation ID used for reconciliation is the exact OpenAPI `operationId`.
 
 Axios can send these headers and preserve pending input after interrupted requests. Do not automatically replay business mutations from interceptors. Redux Toolkit may coordinate shared UI state, but only the confirmed API response establishes committed results.
 
@@ -96,7 +101,6 @@ A receipt belongs to the original actor. Other participants obtain pending refer
 
 | Read | Next action |
 | --- | --- |
-| Personal invitations | Accept using the invitation's project ID and membership revision. PM invite and remove use the project revision. |
 | Staff ticket detail | Use `reopenRequestRef` and `reopenReason` to review a request. Use `clarificationRef` to withdraw the open question. These fields are null when resolved. |
 | Work detail | The PM reviews `pendingReview.resultSummary` and `pendingReview.evidenceRef` before accepting the same result or rejecting it. Use `pendingReassignment.requestRef` to confirm an assignee change. |
 | Work detail at capacity | The assignee reads the current `exceptionRef` after PM approval and sends it with `start`. |
@@ -135,9 +139,8 @@ Paths below are relative to `/api/v1`. The complete per-operation details, field
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/me` | Read current account and authorized workspace contexts |
+| POST | `/admin/accounts` | Prepare a scoped staff account |
 | GET | `/me/projects` | List eligible requester contexts |
-| GET | `/me/invitations` | List my pending team invitations |
-| POST | `/me/invitations/{projectId}/acceptance` | Accept my current team invitation |
 | GET | `/projects` | List authorized projects |
 | POST | `/projects` | Create project |
 | GET | `/projects/{projectId}` | Read project |
@@ -145,8 +148,8 @@ Paths below are relative to `/api/v1`. The complete per-operation details, field
 | POST | `/projects/{projectId}/manager-transfers` | Appoint or replace PM |
 | POST | `/projects/{projectId}/archival` | Archive after authorized handover checks |
 | GET | `/projects/{projectId}/members` | Read authorized project membership |
-| GET | `/projects/{projectId}/eligible-accounts` | Find approved candidates for appointment/invitation |
-| POST | `/projects/{projectId}/membership-changes` | Invite or remove project member |
+| GET | `/projects/{projectId}/eligible-accounts` | Find eligible accounts to appoint or add |
+| POST | `/projects/{projectId}/membership-changes` | Add an eligible account or remove a project member; adding grants access immediately |
 | GET | `/projects/{projectId}/policy` | Read effective approved project policy |
 | POST | `/projects/{projectId}/policies` | Record a version of approved project settings |
 | GET | `/command-receipts/{attempt}` | Reconcile a command under current access |
@@ -172,11 +175,11 @@ Paths below are relative to `/api/v1`. The complete per-operation details, field
 | --- | --- | --- |
 | POST | `/me/projects/{projectId}/evidence` | Upload one private evidence object |
 | GET | `/me/projects/{projectId}/evidence/{evidenceId}` | Read scoped evidence validation status |
-| GET | `/me/projects/{projectId}/evidence/{evidenceId}/content` | Retrieve authorized clean evidence |
+| GET | `/me/projects/{projectId}/evidence/{evidenceId}/content` | Retrieve authorized validated evidence |
 | POST | `/me/projects/{projectId}/evidence/{evidenceId}/withdrawal` | Withdraw unattached upload before sending |
 | POST | `/projects/{projectId}/evidence` | Upload one private evidence object |
 | GET | `/projects/{projectId}/evidence/{evidenceId}` | Read scoped evidence validation status |
-| GET | `/projects/{projectId}/evidence/{evidenceId}/content` | Retrieve authorized clean evidence |
+| GET | `/projects/{projectId}/evidence/{evidenceId}/content` | Retrieve authorized validated evidence |
 | POST | `/projects/{projectId}/evidence/{evidenceId}/withdrawal` | Withdraw unattached upload before sending |
 
 ### Ticket handling and communication
@@ -411,7 +414,9 @@ The report representation includes scope, period, as-of time, time zone, policy 
 
 ### 7.6 Evidence handling
 
-An authorized uploader submits one file to the appropriate personal or staff `evidence` endpoint as multipart form data (`file`, `kind`, `audience`). The server returns an opaque evidence reference in the receipt. The client reads validation state and attaches eligible evidence references to a ticket or message. Reconcile the same upload attempt and content fingerprint after interruption. Only clean, authorized evidence is downloadable through the content endpoint. Pending/rejected evidence remains inaccessible; failed optional uploads do not block valid text submission. Maximum size, formats, recording and retention remain subject to D-06.
+1. Send one multipart file with `kind=file` and the appropriate `audience`. The personal route requires `requester`. After interruption, reconcile the same attempt and content fingerprint.
+2. Read validation state using the opaque receipt reference. Malware scanning is deferred. Only attach validated files. The server enforces [IN-04](SRS.md#32-report-submission) on the ticket and its messages together, including uploads attached later.
+3. Download through the protected content route. Reject unauthorized, pending, rejected or withdrawn files. A failed upload must leave text submission available.
 
 ## 8. Review and verification
 
@@ -419,12 +424,12 @@ An authorized uploader submits one file to the appropriate personal or staff `ev
 
 | Item | Contract consequence |
 | --- | --- |
-| D-02 / S-01 | Better Auth enabled methods, provisioning, recovery, eligible identity directory and archived handover must be approved. No public signup method assumed. |
+| D-02 / S-01 | Admin creates staff accounts without a separate verification step. Account creation alone grants no PM appointment or active membership. Implement against the agreed development policy. |
 | D-03, D-04 / S-02 | Calendars, service target policies, priority criteria, WIP limits, sprint policy and allowed policy editors remain subject to review. No unsupported hardcoded limits. |
 | D-05 / S-02 | Rating options, closure/reminder rules and follow-up remain undecided. Administrative closure must remain disabled until approved. |
-| D-06, D-08 | File limits, recording, private sharing, publications and exports require approval; optional capabilities stay disabled by default. |
+| D-06, D-08 | Work detail exposes permitted ticket-file references. Audio and malware scanning are deferred. Retain basic file checks and record residual risk for production review. |
 | D-07 / S-04 | Report observation and correction presentation follow approved versioned policy. |
-| Existing database baseline | Migration 0001 supports invitation revisions, reversible links and late access. See [LLD §3](LLD.md#3-access-and-intake) for pending decisions. PB-03 owns the separate auth migration. Review mentions, optional defect attribution and policy shapes before enabling them. |
+| Existing database baseline | [Migration 0001](ERD.md#2-relationships-and-data-dictionary) requires invitations. PB-03 covers identity and staff setup. PB-06 must migrate membership before direct grants can go live. |
 
 The proposed v1 paths, JSON naming, decimal-string revisions, cursor pagination and command header are interface design decisions proposed here for review. They do not introduce a new product feature. If an operation cannot be supported by approved policies or schema, review the design before enabling it. Do not simply fabricate data or expose raw rows.
 
@@ -433,10 +438,12 @@ The proposed v1 paths, JSON naming, decimal-string revisions, cursor pagination 
 Use the OpenAPI description to generate or import contract tests when implementation begins. The SRS verification matrix remains the acceptance authority. Minimum API-level checks:
 
 - Verify request/response schemas, status codes and content types for the affected operations.
+- Reject invalid role and project combinations. Reconcile a lost provisioning response as the original Admin only.
+- Reject blank descriptions, recording references, audio and a fourth ticket file, including concurrent submissions.
 - Test allowed roles, cross-project denial, requester/staff view isolation, saved links and revoked access.
 - Reconcile an interrupted ticket submission; reject same attempt with different input.
 - Race two work starts for the final slot; verify stale revision rejection and correct role-scoped P1 exception.
-- Accept an invitation, revoke and re-invite. Reject the old revision and another user's invitation.
+- Add a member and verify immediate access; remove the member and verify revocation; re-add and verify a new membership revision.
 - Test PM and assignee decisions from fresh sessions using only their authorized reads.
 - Verify partial availability, duplicate confirmation and later access without extra credit.
 - Reject estimates without units and stale active-sprint edits. Read back the closed retrospective.
@@ -444,6 +451,6 @@ Use the OpenAPI description to generate or import contract tests when implementa
 - Confirm report scope, policy/revision, rate population and no private data in summaries.
 - Keep optional features disabled until approved; verify core operations continue independently.
 
-No API server, auth handler, mock responses, generated client or additional service is created by this specification. Runtime contract tests are pending implementation.
+PB-03 exercises the identity endpoints with synthetic accounts. Other business endpoints remain planned.
 
 **Standards and engineering references:** [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html), [HTTP Semantics — RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html), [Problem Details — RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html), [RFC 3339 date/time](https://www.rfc-editor.org/rfc/rfc3339.html), [Better Auth Next.js integration](https://better-auth.com/docs/integrations/next). The specification uses these conventions; full interoperability and runtime conformance require implementation and contract tests.

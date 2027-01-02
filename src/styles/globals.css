@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
-@theme inline {
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
 	/* Brand colors */
 	--color-midnight-navy: #102b3f;
 	--color-deep-teal: #0b6f70;
@@ -64,6 +66,51 @@
 	--color-background: var(--color-light-background);
 	--color-foreground: var(--color-light-on-background);
 
+}
+
+/* Keep existing semantic utilities responsive to the active theme. */
+.dark {
+	--color-light-primary: #60dfc5;
+	--color-light-on-primary: #052f32;
+	--color-light-primary-container: #123e45;
+	--color-light-on-primary-container: #a5f6e7;
+	--color-light-secondary: #cae1ef;
+	--color-light-on-secondary: #0a2435;
+	--color-light-secondary-container: #213c52;
+	--color-light-on-secondary-container: #dfedf8;
+	--color-light-tertiary: #a4caff;
+	--color-light-on-tertiary: #0b2b55;
+	--color-light-tertiary-container: #183454;
+	--color-light-on-tertiary-container: #d4e7ff;
+	--color-light-error: #fda4a8;
+	--color-light-on-error: #430912;
+	--color-light-error-container: #47212d;
+	--color-light-on-error-container: #ffdce1;
+	--color-light-warning: #ffcd83;
+	--color-light-on-warning: #412600;
+	--color-light-warning-container: #46321f;
+	--color-light-on-warning-container: #ffe0ad;
+	--color-light-mint: #69e5cb;
+	--color-light-on-mint: #002f2c;
+	--color-light-mint-container: #103c3c;
+	--color-light-on-mint-container: #b9fff1;
+	--color-light-background: #061522;
+	--color-light-on-background: #edf6ff;
+	--color-light-surface: #061522;
+	--color-light-on-surface: #edf6ff;
+	--color-light-surface-container-lowest: #0e2132;
+	--color-light-surface-container-low: #142b3d;
+	--color-light-surface-container: #1a3346;
+	--color-light-surface-container-high: #233f52;
+	--color-light-surface-container-highest: #2b4a5d;
+	--color-light-surface-variant: #19344a;
+	--color-light-on-surface-variant: #b3c8d6;
+	--color-light-outline: #96abba;
+	--color-light-outline-variant: #335066;
+	--color-clear-blue: #6ecaf7;
+}
+
+@theme inline {
 	/* Typography families */
 	--font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
 	--font-display: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;

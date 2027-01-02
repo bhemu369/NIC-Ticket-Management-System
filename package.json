@@ -11,18 +11,27 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "check": "pnpm typecheck && pnpm lint && pnpm test:db",
-    "test:db": "node --test database/tests/schema.test.mjs",
+    "test:db": "node --test database/tests/*.test.mjs",
     "smoke:neon": "node --env-file=.env.local database/tests/neon-smoke.mjs",
     "db:migrate": "node --env-file=.env.migrate.local database/manage.mjs migrate",
+    "db:bootstrap-admin": "node --env-file=.env.migrate.local database/manage.mjs bootstrap-admin",
     "db:check": "node --env-file=.env.migrate.local database/manage.mjs check"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1199.0",
     "@neondatabase/serverless": "^1.2.2",
+    "better-auth": "^1.7.32",
+    "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.98.0",
+    "motion": "^15.1.0",
     "next": "16.5.3",
+    "next-themes": "^0.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "resend": "^6.51.3",
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@neon/config": "^1.20.2",

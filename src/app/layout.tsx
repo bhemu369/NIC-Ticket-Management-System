@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
+import { ThemeProvider } from "next-themes";
 import "@/styles/globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -25,10 +26,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 	return (
 		<html
 			lang="en"
+			suppressHydrationWarning
 			className={`${plusJakartaSans.variable} ${splineSansMono.variable} h-full antialiased`}
 		>
 			<body className="min-h-full flex flex-col bg-light-surface text-light-on-surface font-body">
-				{children}
+				<ThemeProvider attribute="class" defaultTheme="system" storageKey="nicdesk-theme" enableSystem>
+					{children}
+				</ThemeProvider>
 			</body>
 		</html>
 	);

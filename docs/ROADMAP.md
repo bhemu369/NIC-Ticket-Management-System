@@ -1,10 +1,10 @@
 # Project-Based Ticket Management System
 
-**Product Roadmap & Backlog** · NIC-PTM-RB v0.3 · 1 January 2027 · Draft for planning review
+**Product Roadmap & Backlog** · NIC-PTM-RB v0.5 · 1 January 2027 · Draft for planning review
 
-**Inputs:** [PRD](PRD.md), [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md), [ERD](ERD.md), [API Specification](API.md)
+**Inputs** — [PRD](PRD.md) · [SRS](SRS.md) · [HLD](HLD.md) · [LLD](LLD.md) · [ERD](ERD.md) · [API Specification](API.md)
 
-**Decision requested:** Agree on the delivery sequence, pilot readiness criteria and initial development priorities. Dates, estimates and named owners are not yet committed.
+**Decision requested** — Review delivery order, pilot readiness and initial priorities. Dates, estimates and delivery owners remain open.
 
 [Roadmap](#2-product-roadmap) · [Progress tracker](#progress-tracker) · [Backlog](#3-product-backlog) · [Agile planning](#4-development-and-refinement) · [Release readiness](#5-pilot-release-and-evaluation) · [Risks](#6-dependencies-and-risks)
 
@@ -21,19 +21,20 @@ NICdesk's own project backlogs, boards, sprints and Agile metrics are product fe
 | Area | State on 1 January 2027 |
 | --- | --- |
 | Application foundation | Next.js, React, TypeScript and Tailwind CSS configured. |
-| Data and evidence | Neon development baseline and private storage client configured. Migration 0001 and Drizzle changes prepared for development verification. |
-| User experience | Sign-in and requester screens are mock-data prototypes; they are not authenticated or persistent workflows. |
+| UI components | Prefer Aceternity UI where its components fit; build small shared Tailwind controls for the remaining product UI and use Lucide React for icons. See [UI implementation guidance](LLD.md#ui-components-and-accessibility). |
+| Data and evidence | Neon development migrations through 0002 and runtime grants verified. Private bucket round trip verified in PB-01. |
+| User experience | Sign-in, recovery and staff setup are implemented. Requester screens use prototype data behind the participant check. |
 | Engineering contracts | PRD, SRS, HLD, LLD, ERD, schema and API/OpenAPI drafts are available for review. |
-| Application services | Better Auth, Redux Toolkit, Axios, real business endpoints, staff workflows and background processing are planned. |
+| Application services | Better Auth and the identity endpoints are implemented. Redux Toolkit, Axios, ticket workflows and background processing are planned. |
 | Production | Production database branch reserved; deployment and approval are pending. |
 
 A configured foundation or a prototype is not a completed product capability. Backlog status must reflect working, verified behavior.
 
 ### Scope and priority
 
-- **Must:** Complete the mandatory one-project pilot scope, including the four agreed roles, feedback, work management, Scrumban delivery, recovery, knowledge and reporting.
-- **Should:** Consider optional voice input, known issues, published guidance, filtered exports and defect reporting after protecting the mandatory pilot scope. Enable only under approved policy.
-- **Future:** Embedded feedback SDK, approved application success signals and cross-project dependency analysis. Preserve the SRS compatibility boundaries; do not implement these capabilities now.
+- **Must** — Deliver the one-project pilot with approved account provisioning, project access, feedback, work management, Scrumban delivery, recovery, knowledge and reporting.
+- **Should** — Consider known issues, published guidance, filtered exports and defect reporting if approved. Voice feedback stays deferred beyond the pilot.
+- **Future** — Preserve the SRS compatibility boundaries for the embedded feedback SDK, application success signals and cross-project dependency analysis.
 
 Multi-tenancy, billing, AI-assisted intelligence and Service Desk replacement or integration are outside this roadmap.
 
@@ -53,13 +54,13 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 ### Progress tracker
 
-- **Last updated:** 1 January 2027
-- **Current milestone:** M0 · Foundation and access
-- **Current focus:** PB-01 (complete foundation verification) and PB-02 (resolve pilot and identity decisions). PB-03 follows once those dependencies are ready.
+- **Last updated** — 2 January 2027
+- **Current milestone** — M0 · Foundation and access
+- **Current focus** — PB-04 authorization. Verify participant, project and role boundaries independently of the UI.
 
 | Sequence | Milestone | Backlog | Status | Completed | Progress |
 | --- | --- | --- | --- | --- | --- |
-| 1 | M0 · Foundation and access | PB-01–06 | Current | 0/6 | 0% |
+| 1 | M0 · Foundation and access | PB-01–06 | Current | 3/6 | 50% |
 | 2 | M1 · Ticket intake and triage | PB-07–12 | Upcoming | 0/6 | 0% |
 | 3 | M2 · Incident management and Agile execution | PB-13–20 | Upcoming | 0/8 | 0% |
 | 4 | M3 · Delivery and user recovery | PB-21–24 | Upcoming | 0/4 | 0% |
@@ -70,16 +71,16 @@ The roadmap uses outcome-based milestones instead of speculative calendar dates.
 
 | Overall progress | Completed | Remaining | Progress |
 | --- | --- | --- | --- |
-| Development through pilot readiness (M0–M4) | 0/28 | 28 | 0% |
-| Mandatory roadmap including pilot evaluation (M0–M5) | 0/29 | 29 | 0% |
+| Development through pilot readiness (M0–M4) | 3/28 | 25 | 10.7% |
+| Mandatory roadmap including pilot evaluation (M0–M5) | 3/29 | 26 | 10.3% |
 
-Progress = Done backlog items ÷ total items in the selected scope × 100, rounded to one decimal when needed. This is a count of completed items, not an estimate of work hours or release readiness. Exclude optional and future work from mandatory progress. At the initial status review, four mandatory items have partial foundation or prototype work. Completion credit requires acceptance evidence and Definition of Done.
+Progress = Done backlog items ÷ total items in the selected scope × 100, rounded to one decimal when needed. This is a count of completed items, not an estimate of work hours or release readiness. Exclude optional and future work from mandatory progress. PB-07 and PB-09 have prototype work only. Completion credit requires acceptance evidence and Definition of Done.
 
 A milestone is Done after its backlog and exit evidence are complete. The sequence advances to the next unfinished milestone; independent work and prototypes in later milestones can coexist with the current milestone.
 
 ### Release strategy
 
-M0–M3 provide internal development demonstrations, not independently approved production releases. The first live release is the **one-project pilot** after M4. M5 evaluates its results. Optional items may be brought forward if approved and compatible with the mandatory release gate; their absence must not break the core journeys.
+M0–M3 provide internal development demonstrations, not independently approved production releases. The first live release is the **one-project pilot** after M4. M5 evaluates its results. Optional items eligible for the pilot require approval and a working fallback. Voice feedback stays outside this release.
 
 ## 3. Product backlog
 
@@ -93,7 +94,7 @@ The table is an ordered starter backlog, grouped by delivery milestone. Each ite
 | --- | --- |
 | Planned | Selected for the roadmap; implementation has not started. |
 | In progress | Partial work or implementation exists. |
-| In review | Implementation is ready for acceptance checks and review. |
+| In review | A deliverable or decision record is ready for reviewers. Approval is pending. |
 | Blocked | Progress cannot continue until an identified dependency or decision is resolved. |
 | Done | Acceptance evidence and Definition of Done are satisfied. |
 | Deferred | Outside the current delivery plan. |
@@ -104,23 +105,23 @@ Existing mandatory prototypes are marked In progress even where subsequent integ
 
 | ID | Status | Story or deliverable | PRD | Depends on | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| PB-01 | In progress | **Engineering foundation (Partial).** Verify development migration 0001, private evidence access and environment safeguards. Review schema and contract gaps before implementation. | PR-32, PR-33 | — | Development baseline checks pass; document discrepancies and remediation. V-18, V-22 contribute to later readiness. |
-| PB-02 | Planned | **Pilot and identity decisions.** Confirm the eligible project, intake route, role provisioning, access recovery and evidence policy with designated reviewers. | PR-03, PR-04; D-01, D-02, D-06 | — | Record approvals and unresolved decisions; do not use live identities until authorized. |
-| PB-03 | In progress | **Authentication (Prototype).** As a user, I can sign in, recover access and sign out using the approved mechanism. Migrate Better Auth identity and session tables in a separate auth schema. Map verified issuer and subject to the domain account. Replace mock sign-in. | PR-03 | PB-01, PB-02 | V-01: verify account mapping, session revocation and sign-out. Verify role checks with PB-04. |
-| PB-04 | Planned | **Authorization.** As a requester or staff member, I can access only information allowed for my current role and project. | PR-04 | PB-03 | V-01, V-18: cross-project and private-record disclosures are denied. |
+| PB-01 | Done | **Engineering foundation.** Verify development migration 0001, private evidence access and environment safeguards. Review schema and contract gaps before implementation. | PR-32, PR-33 | — | Development baseline checks pass; document discrepancies and remediation. V-18, V-22 contribute to later readiness. See [PB-01 verification](verification/PB-01-VERIFICATION.md). |
+| PB-02 | Done | **Pilot and access decisions.** Resolve participant eligibility, project roles, intake, recovery and file policy. | PR-03, PR-04, PR-06, PR-10, D-01, D-02, D-06 | — | Development decisions confirmed and related contracts aligned. See the [PB-02 decision record](verification/PB-02-DECISION-RECORD.md). |
+| PB-03 | Done | **Authentication.** Replace mock sign-in. Migrate Better Auth identities and sessions separately. Map authenticated identities to domain accounts and implement Admin-controlled staff provisioning. | PR-03 | PB-01, PB-02 | V-01, V-24, V-28 passed. Owner confirmed Google OAuth and Resend; Admin panel staff creation succeeded. [Verification record](verification/PB-03-VERIFICATION.md). Authorization boundaries continue in PB-04. |
+| PB-04 | In review | **Authorization.** Enforce approved participant, project and role boundaries independently of the UI. | PR-03, PR-04 | PB-03 | Current `/me` access is derived from participant grants and current HoD, PM or active membership records; staff eligibility alone grants no workspace access. Integration evidence for V-01, V-18 and V-24 remains pending. See [PB-04 verification](verification/PB-04-VERIFICATION.md). |
 | PB-05 | Planned | **Reliable commands and client integration.** Introduce shared safe-write, audit, revision and receipt behavior; use the selected Axios and Redux Toolkit conventions where needed for real client flows. | PR-06, PR-32 | PB-01, PB-04 | V-03, V-19: repeated and stale commands do not corrupt records; interface matches the API contract. |
-| PB-06 | Planned | **Projects and membership.** As HoD or PM, I can manage eligible projects and members within my authority, with responsibility preserved when roles change. | PR-01, PR-02 | PB-04, PB-05 | V-01, V-02: test invite, acceptance, stale re-invitation, transfer, revocation, uniqueness and archival. |
+| PB-06 | Planned | **Projects and membership.** Implement the approved PM appointment, membership and handover rules. | PR-01, PR-02 | PB-04, PB-05 | V-01, V-02. For direct access, verify a new migration, no automatic activation of invitees, revocation, re-addition, transfer and archival. |
 
 ### M1 · Ticket intake and triage
 
 | ID | Status | Story or deliverable | PRD | Depends on | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
 | PB-07 | In progress | **Submit feedback (Prototype).** As a requester, I can submit English-language feedback, obtain a real reference and recover a lost acknowledgement. | PR-05, PR-06, PR-33 | PB-05, PB-06 | V-03, V-20: safe retry reuses the receipt; an intentional second report stays separate. |
-| PB-08 | Planned | **Evidence.** Introduce the worker and its restricted runtime profile for validation. As a user I can review, attach or withdraw an upload without losing my report. | PR-06, PR-09, PR-33 | PB-02, PB-07 | V-18, V-20: only validated files can be attached or downloaded. Worker downtime leaves text usable. |
-| PB-09 | In progress | **Tracking and communication (Prototype).** As a requester, I can find my reports and reply privately; as staff, I can collaborate through authorized replies, notes, mentions and watchers. | PR-07, PR-09 | PB-07, PB-08 | V-04, V-06: keep personal and internal conversations separate; revoking access stops disclosure. |
+| PB-08 | Planned | **Evidence.** Introduce the restricted worker for file validation and retention. Allow optional uploads and withdrawal before submission. | PR-04, PR-06, PR-09, PR-33 | PB-02, PB-07 | V-18, V-20, V-25–V-27. Check limits, same-project team access, file discovery through work, holds and expiry. Malware scanning remains deferred. Keep text intake available during worker outages. Verify message attachments with PB-09. |
+| PB-09 | In progress | **Tracking and communication (Prototype).** As a requester, I can find my reports and reply privately; as staff, I can collaborate through authorized replies, notes, mentions and watchers. | PR-07, PR-09 | PB-07, PB-08 | V-04, V-06, V-25, V-27. Keep conversations separate and enforce attachment limits and revocation across messages. |
 | PB-10 | Planned | **Basic internal work.** As staff, I can create, edit, find and filter work, including independent maintenance tasks. | PR-08 | PB-05, PB-06 | V-10, V-16: authorized work and ownership are preserved; internal work creates no recovery claim. |
 | PB-11 | Planned | **PM triage.** As PM, I can clarify, accept with linked work, defer, decline, redirect or explain an answer with a meaningful next step. | PR-12 | PB-09, PB-10 | V-04: disposition and clarification history are retained. Blocked-task remedy availability is completed in M3. |
-| PB-12 | Planned | **Outstanding actions and reliable notifications.** As a user, I can find what needs my attention even when a notice fails. Extend the PB-08 worker with notification delivery and retries. | PR-09, PR-10 | PB-05, PB-08, PB-09, PB-11 | V-06, V-21: queues remain authoritative; delayed notices cannot leak or duplicate information. |
+| PB-12 | Planned | **Outstanding actions and reliable notifications.** As a user, I can find what needs my attention even when a notice fails. Extend the PB-08 worker with notification delivery and retries. | PR-09, PR-10 | PB-05, PB-08, PB-09, PB-11 | V-06, V-21. Verify in-app updates, approved email alerts, permission checks and retry handling. Queues remain authoritative. |
 
 For PB-07–11, persist the required obligations and outbox records as the corresponding transactions are implemented; PB-12 completes their visible queues and asynchronous processing. No notice-only dependency may block the underlying action.
 
@@ -153,7 +154,7 @@ For PB-07–11, persist the required obligations and outbox records as the corre
 | PB-25 | Planned | **Project and division reporting.** As PM or HoD, I can review authorized risk, workload, sprint progress and follow-up information. | PR-30 | PB-15, PB-20, PB-22 | V-17: role-scoped totals reconcile and empty, zero, unavailable and unconfigured states are distinct. |
 | PB-26 | Planned | **Agile and service measures.** As PM, I can distinguish original scope, added work, actual delivery, demand, impact and verified recovery using the SRS metric definitions. | PR-31 | PB-19, PB-20, PB-21, PB-23, PB-24, PB-25 | V-09, V-11, V-12, V-15, V-16, V-17: reconcile representative data with known results, including missing measurements. |
 | PB-27 | Planned | **Audit and corrections.** As an authorized reviewer, I can reconstruct decisions, changes and corrections while respecting retention and privacy constraints. | PR-32 | PB-05, PB-23, PB-26 | V-18: verify end-to-end audit coverage, retained history and controlled diagnostics. |
-| PB-28 | Planned | **Release hardening.** As stakeholders, we can approve a reliable, accessible pilot based on security, concurrency, load, restore and deployment evidence. | PR-33; AC-01–AC-09 | PB-01–PB-27 | §5.1: complete the mandatory SRS verification and approved operational readiness review. V-19, V-20, V-21, V-22, V-23. |
+| PB-28 | Planned | **Release hardening.** As stakeholders, we can approve a reliable, accessible pilot based on security, concurrency, load, restore and deployment evidence. | PR-33; AC-01–AC-10 | PB-01–PB-27 | §5.1: complete the mandatory SRS verification and approved operational readiness review. V-19, V-20, V-21, V-22, V-23. |
 
 ### M5 · Pilot evaluation
 
@@ -165,7 +166,7 @@ For PB-07–11, persist the required obligations and outbox records as the corre
 
 | ID | Status | Story or deliverable | PRD | Depends on | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| PB-30 | Deferred | Voice feedback with review and text fallback. | PR-11 | PB-08; D-06, D-08 | V-05: recording preview, control and fallback. |
+| PB-30 | Deferred | Voice feedback after the pilot. Update the text-only request contract before enabling recording. | PR-11 | PB-08, D-06, D-08 | V-05, V-25. Verify voice stays off in the pilot and test controls and fallback for a later release. |
 | PB-31 | Deferred | Requester known-issue discovery and private follow/report (Prototype). | PR-18 | PB-13; D-08 | V-05: authorized, non-disclosing information and optional fallback. |
 | PB-32 | Deferred | Publish and withdraw reviewed guidance. | PR-29 | PB-24; D-08 | V-05: publication safeguards and withdrawal. |
 | PB-33 | Deferred | Filtered, authorized reports export. | PR-34 | PB-25; D-08 | V-05: preserve filters and authorization. |
@@ -246,8 +247,8 @@ Track team-level throughput, cycle time, work item age and WIP, plus planned-ver
 | Gate | Required evidence |
 | --- | --- |
 | Scope and policy | PRD D-01–D-08 and SRS S-01–S-04 reviewed and resolved for the selected scope, including optional features that remain disabled. |
-| Functional acceptance | All mandatory PR requirements delivered; PRD AC-01–AC-09 demonstrated. Execute SRS V-01–V-23 as applicable, including mandatory fallbacks when optional features are off. Record results and reviewers. |
-| Security and quality | Authorized access, privacy, accessibility, concurrency and approved performance targets verified using controlled data. No unresolved issue that makes live use unsafe or blocks a mandatory acceptance outcome. |
+| Functional acceptance | All mandatory PR requirements delivered; PRD AC-01–AC-10 demonstrated. Execute SRS V-01–V-28 as applicable, including mandatory fallbacks when optional features are off. Record results and reviewers. |
+| Security and quality | Authorized access, privacy, accessibility, concurrency and approved performance targets verified using controlled data. Review residual file risk from deferred malware scanning. No unresolved issue that makes live use unsafe or blocks a mandatory acceptance outcome. |
 | Production and operations | Approve hosting/data location, credential separation, production migration and release controls, backup and restoration exercise, evidence protection, monitoring and worker operation. Reserve the production branch for authorized release only. |
 | Pilot readiness | Confirm the project, participant provisioning, responsible support and escalation contacts, onboarding guidance, rollback/incident procedure and stakeholder authorization. |
 
@@ -271,7 +272,7 @@ Use the PRD's comparison of two baseline sprints and two comparable subsequent s
 
 | Dependency or risk | Planning response |
 | --- | --- |
-| Identity, pilot and privacy policy not yet approved | Resolve PB-02 and the relevant PRD/SRS decisions before real-user onboarding or dependent workflows. |
+| Formal pilot authorization pending | Use the PB-02 development decisions. Confirm NIC authorization and production safeguards at M4 before live onboarding. |
 | Service rules, sprint policy or recovery policy unsettled | Refine features using D-03–D-05; do not automate unapproved deadlines, closure or exceptions. |
 | Prototype and schema may not cover all contract details | Reconcile against the SRS and API during refinement; introduce reviewed, incremental migrations when needed. |
 | Complex retries, duplicate links and concurrent decisions | Design and test early vertical slices using the LLD. Keep privacy, event history and metric correctness in acceptance evidence. |

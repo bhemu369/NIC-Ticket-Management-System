@@ -1,16 +1,14 @@
 # Project-Based Ticket Management System
 
-**Software Requirements Specification (SRS)**
+**Software Requirements Specification (SRS)** · NIC-PTM-SRS v0.7 · 1 January 2027 · Draft for engineering and stakeholder review
 
-NIC-PTM-SRS v0.5 · 31 December 2026 · Draft for engineering and stakeholder review
-
-**Input:** [PRD](PRD.md) · **Purpose:** Specify testable software behavior, permissions, calculations and quality requirements. This revision clarifies workflow decisions and retains requirement IDs. Architecture and implementation decisions belong in the HLD and LLD.
+**Input** — [PRD](PRD.md). This specification defines behavior, permissions, calculations and verification. The [PB-02 decision record](verification/PB-02-DECISION-RECORD.md) defines the agreed development policy for D-01, D-02, D-06 and S-01. Production approval remains at M4.
 
 [Context](#1-scope-and-context) · [Interfaces](#2-interfaces-and-permissions) · [Functions](#3-functional-requirements) · [Data](#4-logical-data-and-reporting) · [Quality](#5-quality-requirements) · [Verification](#6-verification) · [References](#7-supporting-information)
 
 ## 1. Scope and context
 
-One NIC division manages one or more projects. The pilot must support one project without external integrations. Requesters need not know the team structure; staff use an internal workspace.
+One NIC division manages one or more projects. The pilot supports one project without an SDK or ticket exchange with another system. Requesters need no knowledge of the team structure. Staff use an internal workspace.
 
 ### Core domain terms
 
@@ -32,16 +30,16 @@ These concepts are separate so ticket volume, affected people, delivered work an
 
 ### 2.1 Operating environment
 
-Support mobile and desktop browsers for the portal and staff workspace. Account provisioning, sign-in methods and recovery require D-02 approval. Optional voice reports use microphone access. The pilot depends on approved identity policy, project calendar and authorized records; no dedicated hardware or operating system is required. Technology choices are in the [HLD](HLD.md).
+Support mobile and desktop browsers for the portal and staff workspace. The pilot requires approved participant access, an agreed project calendar and authorized records. Technology choices belong in the [HLD](HLD.md).
 
 | Interface | Expected behavior on failure |
 | --- | --- |
 | Intake and personal tracking | Preserve valid input, explain what is missing and allow a safe retry. |
 | Project workspace | Reject stale or unauthorized decisions without overwriting current work. |
-| Authentication | Deny unverifiable access and show the approved recovery route. |
-| Files and audio | Show accepted limits before selection and identify rejected evidence. Keep text intake usable. |
+| Authentication | Support approved sign-in and recovery methods. Deny access when identity or participant eligibility cannot be established. |
+| Files | Show the audience and accepted limits before selection. Explain rejections and keep text intake usable. |
+| Email | Keep account recovery separate from ticket alerts. Opening a ticket link requires current access. |
 | Notifications | Keep each action in its owner's queue when an alert is missed or delayed. |
-| Existing Service Desk | Provide approved guidance for out-of-scope requests. Do not silently forward reports or require duplicate entry. |
 
 ### 2.2 Role boundaries
 
@@ -49,12 +47,13 @@ Support mobile and desktop browsers for the portal and staff workspace. Account 
 
 | Role | Permitted scope | Key restriction |
 | --- | --- | --- |
-| Head of Division (HoD) | Division projects, PM appointments, aggregate reports and escalation decisions | Oversight alone grants no private evidence or discussion access. |
-| Project manager (PM) | Membership, triage, priorities, assignment, sprints, approval and communication in managed projects | No authority over unrelated projects or official business deadlines. |
-| Team member | Project backlog, estimates, assigned work, blockers and authorized collaboration | No priority confirmation, release approval or independent access to private evidence. |
-| Requester/User | Own reports, evidence, replies, follow-up and ratings | No staff workspace, internal notes or other users' tickets. |
+| Requester | Own reports, requester-visible files, replies, follow-up and ratings | No access to other reports, internal notes or staff work through this role. |
+| Team member | Project backlog, estimates, assigned work, blockers, authorized collaboration and validated attachments from project tickets | No private conversations, priority confirmation or release approval. |
+| Project manager (PM) | Membership, triage, private replies, priorities, assignment, sprints and approval | Only managed projects. Cannot change official deadlines. |
+| Head of Division (HoD) | Division projects, PM appointments, aggregate reports and escalation decisions | No private conversation or ticket attachment access through this role. |
+| Admin | Provision staff accounts within the approved scope | No project workspace, tickets, evidence, self-promotion or creation of another Admin. |
 
-Use the requester view for personal reports, including those submitted by staff. For the pilot, the managing PM handles private reports, evidence and replies. Extending private access to members requires a separately approved sharing policy and contract review.
+Staff use the requester view for personal reports. On the staff side only the managing PM handles private reports and replies. File access is checked separately under IN-08.
 
 ## 3. Functional requirements
 
@@ -64,16 +63,19 @@ Use the relevant feature section when implementing or testing a workflow. Each r
 
 #### Identity and permissions
 
-- **IAM-01** Authenticate eligible users through the approved process. Sign-out ends protected access for that session.
+- **IAM-01** Support Google sign-in and email/password. Allow requester registration without a NIC domain or mandatory email verification at signup. Registration alone grants no pilot access. Require individual approval and an authenticated session for pilot use. Sign-out ends that session.
 - **IAM-02** Check current authorization on every protected action, including the next request after removal or deactivation.
 - **IAM-03** Apply access rules to search, counts, saved links, files, notifications, exports and history. Denied access must not reveal whether a private ticket exists.
 - **IAM-04** Recalculate privileges on workspace or project change. Keep staff material out of personal submissions.
+- **IAM-05** A trusted system owner provisions the first Admin manually. Only Admin can create HoD accounts for the division and PM or team accounts for a selected project. Admin-controlled provisioning requires no separate staff identity or email verification. Staff sign in with their provisioned credentials. Public registration and email matching cannot grant staff privileges. Account creation alone cannot appoint a PM, add a team member or replace the active HoD. Audit the actor, target and scope.
+- **IAM-06** Send password reset links to the registered mailbox using a response that conceals account existence. Each link is single-use and expires after 30 minutes. Limit resends to one per minute and five per hour per account. A successful reset revokes all existing sessions and outstanding reset links. Google and mailbox recovery stay with the respective provider.
+
 #### Project ownership and membership
 
 - **PRJ-01** Allow the HoD to create and edit projects with a unique nonblank code, name and purpose. Preserve issued references.
-- **PRJ-02** Accept new work only in active projects with exactly one eligible PM. Alert the HoD if the position becomes vacant.
+- **PRJ-02** Accept new reports and work only in active projects with exactly one eligible PM. On vacancy, alert the HoD to appoint a replacement. Interim oversight grants no private PM access.
 - **PRJ-03** Transfer outstanding decisions, reviews, risks and follow-ups to a replacement PM. Remove former management rights without changing authorship.
-- **PRJ-04** The PM invites eligible members. Only the signed-in invitee can accept a current invitation to an active project. Pending invitations grant no team rights. Reject duplicates. Removal cancels a pending invitation or revokes active rights and returns orphaned work to the PM. Re-inviting invalidates prior invitations.
+- **PRJ-04** The managing PM can add an eligible team member with immediate effect. Reject duplicate active membership. Removal revokes access and returns orphaned work to the PM. Re-adding a removed member creates a new revision.
 - **PRJ-05** Block archival until all open work, tickets and follow-ups are resolved or handed over with an owner and next step. Stop intake and ordinary edits after archival.
 - **PRJ-06** Keep authorized history and the handover route accessible. Associate late responses with the original case without granting access to another project.
 
@@ -81,14 +83,20 @@ Use the relevant feature section when implementing or testing a workflow. Each r
 
 #### Intake and submission
 
-- **IN-01** Require an eligible project, a valid report type and nonblank description or permitted recording. Preselect a sole eligible project. Warn against sharing passwords, one-time codes and unrelated personal data.
+- **IN-01** Require an eligible project, a valid report type and a nonblank text description. Preselect a sole eligible project. Warn against sharing passwords, one-time codes and unrelated personal data.
 - **IN-02** Issue a stable project reference, receipt time, New status and next step. Add the same report to PM triage. Preserve English text.
 - **IN-03** Retain safe draft input after interruption. A retry of the same submission returns the existing receipt if accepted. A deliberate second report receives a new reference.
-- **IN-04** Permit preview and removal before sending. Identify individual upload failures and allow later attachment without resubmitting a ticket.
+- **IN-04** Allow preview and removal before sending. Accept JPG, PNG, PDF, DOCX and XLSX up to 5 MB per file. Enforce a maximum of three files across the ticket and its messages, including later additions. Validate type, content and size before admitting files. Malware scanning is deferred for the current development scope. Report failures individually and allow later attachment without resubmission.
+
 #### Tracking and optional voice input
 
 - **IN-05** Let requesters find their reports by reference or status, view the conversation, reply, request reopening and rate the outcome. A rating does not change recovery.
-- **IN-06** *Should.* Permit recording, preview, replacement and deletion before submission. Keep text available if audio fails or permission is declined. No transcription is required.
+- **IN-06** *Should, after the pilot.* Reject audio during the pilot. If approved later, allow recording, preview, replacement and deletion before submission. Keep text available when recording fails or permission is declined.
+
+#### Evidence access and retention
+
+- **IN-07** Delete ticket files six months after closure unless an approved hold applies. Suspend deletion on reopening and recheck the closure date and holds before deletion. Preserve the audit history.
+- **IN-08** The managing PM can read ticket files. Active team members can read validated requester-visible ticket attachments in their project and find relevant files through linked work. Requesters may read only requester-visible files on their own tickets. HoD, Admin and unrelated projects have no staff ticket-file access. File access grants no access to private ticket details, conversations, unattached uploads or internal notes. Show the effective audience before submission.
 
 Accepted types are bug, complaint, incident, support request, improvement, suggestion and feature request. The requester can describe impact in ordinary language. Technical details, assignee and cause are optional. If no project is eligible, provide guidance without routing elsewhere.
 
@@ -113,7 +121,8 @@ Every accepted change retains the ticket reference, actor, time and previous his
 - **COM-02** Limit mentions and watchers to authorized participants. Stop notices on unsubscribe or loss of access. Recheck permissions before restoring a subscription.
 - **COM-03** Let the PM approve the content and audience of shared updates. Send separate private messages without revealing other recipients or reports.
 - **COM-04** Keep outstanding actions visible until resolved or reassigned. Reading a notice cannot complete the action.
-- **COM-05** Make pending decisions and their supporting evidence available to authorized participants across sessions. Preserve decisions during notification failure. Surface unsent obligations and allow retries without duplicate visible notices.
+- **COM-05** Keep decisions and outstanding actions available across sessions even if delivery fails. Show failed deliveries to authorized staff and retry without duplicate visible notices.
+- **COM-06** Show requester-visible ticket updates and replies in NICdesk. Under D-06d, also send an alert and secure link to a confirmed mailbox. Suppress email until mailbox ownership is established. Exclude private content and attachments. Recheck access when the recipient opens the link.
 
 | Recipient | Notification events |
 | --- | --- |
@@ -162,6 +171,7 @@ Every accepted change retains the ticket reference, actor, time and previous his
 - **PLN-01** Allow staff to manage internal tasks, bugs, incidents, support and improvements. Combine project, owner, type, priority, status, due date and tag filters. Exclude internal work from requester lists.
 - **PLN-02** Support PM ordering, team estimates, expected outcomes, subtasks and dependencies. Reject circular or self-blocking dependencies. Removed links no longer block work. Revalidate restored links.
 - **PLN-03** Require an owner and outcome for routine selection. Compare capacity in compatible units. Show unknown estimates separately.
+
 #### Start, change and close a sprint
 
 - **PLN-04** Start a sprint with a goal, valid dates, zone, capacity and selection. Freeze original estimates and selection. An item cannot belong to two active sprints.
@@ -169,6 +179,7 @@ Every accepted change retains the ticket reference, actor, time and previous his
 - **PLN-06** Classify new urgent work in a sprint as added. Flag an existing planned item's escalation without adding points. Between sprints count project flow only.
 - **PLN-07** Close with a recorded goal result, explanation and assigned retrospective action. Retain original, added, removed, completed, cancelled and unfinished items.
 - **PLN-08** Return unfinished items for planning without resetting stage, blockers or age. Preserve closed sprint results.
+
 #### Board, work limits and blockers
 
 - **BRD-01** Keep board and list consistent under equivalent filters. Apply the same rules to dragging and keyboard actions. Explain a denied move.
@@ -301,14 +312,17 @@ K-01 is assessed through a usability exercise. Divide independent completions by
 - **NFR-02** Collect approved identity and task details only. Keep secrets, private conversations and raw files out of diagnostics, shared totals and alert text.
 - **NFR-03** Keep an authorized history of access changes, assignments, priority, dates, grouping, scope, escalation, release, recovery, reopening and closure. Record actor, time, project, reference, change and required reason. Restrict access to the appropriate project audience.
 - **NFR-04** Preserve correction history. Disallow ordinary history edits and deletion. Honor approved retention rules and holds. Archival alone never deletes records.
+
 #### Consistency and error recovery
 
 - **NFR-05** Reject conflicting stale decisions with a refresh prompt. Concurrent starts cannot exceed routine WIP capacity.
 - **NFR-06** After confirmation, a fresh authorized read shows the change and history. For an uncertain result provide reconciliation before retry.
+
 #### Usability and accessibility
 
 - **NFR-07** Support keyboard operation, logical focus order, visible focus, accessible labels and errors. Provide alternatives to dragging, color and audio.
 - **NFR-08** Preserve English text on mobile and desktop. Identify invalid fields and corrections. Offer a list alternative to the board.
+
 #### Resilience and evidence safety
 
 - **NFR-09** Preserve core intake, records and action queues if optional features or alerts fail. Distinguish unavailable results from empty lists.
@@ -347,11 +361,11 @@ Use controlled data and test identities. Record version, environment, policy, ev
 | Check | Exercise and required evidence | PRD |
 | --- | --- | --- |
 | V-01 | Switch from PM to member in another test project. Deny restricted reads, stale sessions and saved links after deactivation. | AC-01 |
-| V-02 | Reject access before invitation acceptance and stale acceptance after removal or re-invitation. Reject a duplicate code and premature archival. Replace a PM during an incident and verify transfer, access removal and preserved history. | AC-01 |
+| V-02 | Verify a PM's membership change grants access immediately. Reject duplicate active membership. After removal, deny access and stale saved links; allow a later PM re-add with a new revision. Reject a duplicate project code and premature archival. Replace a PM during an incident and verify transfer, access removal and preserved history. | AC-01 |
 | V-03 | Interrupt an English-language mobile submission after receipt. Retry once, then deliberately resubmit. Expect two distinct tickets in total. | AC-02 |
 | V-04 | Ask for clarification, defer a suggestion, redirect a request and withdraw another. Each shows a reason and next step. A rating leaves recovery unchanged. | AC-02, AC-08 |
-| V-05 | Test optional features on and off. Verify preview, notice withdrawal and filtered export. Two post-release defects out of ten attributable defects yield 20%. | D-08 |
-| V-06 | Delay a notice, revoke watcher access and retry. The action stays visible to its owner. No duplicate or private notice reaches others. | AC-02 |
+| V-05 | Check fallbacks with optional features off. For approved features, verify preview, notice withdrawal and filtered export. Two post-release defects out of ten attributable defects yield 20%. | D-08 |
+| V-06 | Delay a notice, revoke access and retry. The action remains visible to its owner. Check that only confirmed addresses receive the alert and sign-in link, with no ticket content, attachments or duplicate notices. | AC-02, AC-03 |
 | V-07 | Link nine reports from eight people. Undo an incorrect tenth link. Expect ten private reports, eight people on the shared incident and one separate case. | AC-03 |
 | V-08 | At WIP capacity compare a cosmetic issue with a critical outage. Approve the P1 exception without rewriting the sprint plan. Repeat between sprints. | AC-04 |
 | V-09 | A two-hour target starting at 16:00 on a 09:00–17:00 calendar ends at 10:00 next working day. For two owned P1s, one escalation before and one exactly at the cut-off yield K-02 of 50% absent other responses. | AC-04 |
@@ -373,13 +387,23 @@ Use controlled data and test identities. Record version, environment, policy, ev
 - **V-22** Inspect a service month and exercise restoration. Reconcile access, content, lost changes and elapsed time.
 - **V-23** Complete the pilot journey with one project and no SDK, automated recovery feed or cross-project connection.
 
+### 6.3 Pilot access and evidence checks
+
+| Check | Exercise and required evidence | PRD |
+| --- | --- | --- |
+| V-24 | Register a requester with Google or a non-NIC email and password without mandatory verification. Deny unapproved participants and staff self-registration or email-only role claims. Provision staff through Admin without a separate verification step, then sign in. Test all three staff scopes, self-promotion denial, separate PM appointment and cross-project denial. | AC-01, AC-10 |
+| V-25 | Test all five allowed formats at the size limit. Reject oversize, disguised or unsupported files and audio. Race two attachments for the last attachment slot across a report and its messages. Only three files may attach. Text submission still works. | AC-02 |
+| V-26 | Check retention before and at six months after closure. Verify a hold or reopening prevents deletion. Recheck after release or reclosure and verify unavailable bytes and preserved history after cleanup. | AC-02, AC-03 |
+| V-27 | Test requester, managing PM and current same-project team member attachment access, including discovery from linked work. Deny HoD, Admin, other requesters and other projects. Deny private conversation access to team members and revoke stale links after removal. | AC-01, AC-03 |
+| V-28 | Compare recovery responses for known and unknown accounts. Test one use before expiry and rejection at 30 minutes. Check both resend limits and recovery after the window. Reject prior sessions and outstanding links after reset. | AC-10 |
+
 ## 7. Supporting information
 
 ### 7.1 Constraints and decisions
 
 The [PRD](PRD.md#7-risks-and-open-decisions) owns D-01–D-08. Approve the following software interpretations before the pilot.
 
-- **S-01** Confirm PM vacancy coverage, invitation acceptance, PM-only private ticket handling and archived handover under D-01, D-02 and D-06. Start with authenticated participants.
+- **S-01** Apply the agreed development rules for PM vacancy coverage, direct membership grants, private conversations, same-project team attachment access and archive handover in [PB-02](verification/PB-02-DECISION-RECORD.md). Confirm production policy at M4.
 - **S-02** Confirm severity, matching, calendars, WIP, sprint duration, closure and follow-up rules under D-03 to D-07. No automatic closure while policy is undecided.
 - **S-03** Validate the proposed quality targets with engineering and operations. Keep unapproved optional channels off under D-06 and D-08.
 - **S-04** Agree how to label corrected data under D-07. A later user reply alone cannot rewrite past measurements.
@@ -400,15 +424,15 @@ This index maps each PRD requirement to its SRS entries and verification checks.
 | --- | --- | --- |
 | PR-01 | PRJ-01, PRJ-02, PRJ-05, PRJ-06, NFR-04 | V-02, V-18 |
 | PR-02 | PRJ-02, PRJ-03, PRJ-04 | V-02 |
-| PR-03 | IAM-01, IAM-02, IAM-04, PRJ-03, NFR-01, NFR-14 | V-01, V-02, V-22 |
-| PR-04 | IAM-02, IAM-03, IAM-04, PRJ-04, COM-01, NFR-01, NFR-02, NFR-10 | V-01, V-02, V-06, V-18 |
+| PR-03 | IAM-01, IAM-02, IAM-04, IAM-05, IAM-06, NFR-01, NFR-14, PRJ-03 | V-01, V-02, V-22, V-24, V-28 |
+| PR-04 | COM-01, IAM-02, IAM-03, IAM-04, IAM-05, IN-08, NFR-01, NFR-02, NFR-10, PRJ-04 | V-01, V-02, V-06, V-18, V-24, V-27 |
 | PR-05 | IN-01, IN-02, NFR-11, NFR-13 | V-03, V-21, V-22 |
-| PR-06 | IN-01, IN-02, IN-03, IN-04, NFR-06, NFR-08, NFR-09, NFR-10, NFR-14 | V-03, V-06, V-18, V-19, V-20, V-22 |
+| PR-06 | IN-01, IN-02, IN-03, IN-04, IN-07, NFR-04, NFR-06, NFR-08, NFR-09, NFR-10, NFR-14 | V-03, V-06, V-18, V-19, V-20, V-22, V-25, V-26 |
 | PR-07 | IN-04, IN-05, TKT-02, TKT-06, TKT-08, REC-06, NFR-13 | V-03, V-04, V-13, V-15, V-22 |
 | PR-08 | PLN-01, NFR-11 | V-10, V-21 |
-| PR-09 | COM-01, COM-02, COM-03 | V-06, V-07 |
-| PR-10 | COM-04, COM-05, NFR-09, NFR-12 | V-06, V-21 |
-| PR-11 | IN-06 | V-05 |
+| PR-09 | COM-01, COM-02, COM-03, IN-04, IN-08 | V-06, V-07, V-25, V-27 |
+| PR-10 | COM-04, COM-05, COM-06, NFR-09, NFR-12 | V-06, V-21 |
+| PR-11 | IN-06 | V-05, V-25 |
 | PR-12 | TKT-01, TKT-02, TKT-03, TKT-04, TKT-05, TKT-06, INC-01 | V-04, V-07 |
 | PR-13 | INC-02, INC-03, INC-05, REC-07, MET-06 | V-07, V-16 |
 | PR-14 | TKT-03, COM-03, INC-03, INC-04, WRK-06, REL-02, RPT-03, MET-10 | V-04, V-07, V-14 |

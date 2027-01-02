@@ -1,7 +1,11 @@
-export default function Home() {
-	return (
-		<main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-			Hello World
-		</main>
-	);
+import type { Metadata } from "next";
+import { LandingPage } from "@/components/landing/LandingPage";
+
+export const metadata: Metadata = {
+	title: "NICdesk — Help with NIC services",
+	description: "Report an issue with an NIC service, get private updates and let the team know if the fix worked.",
+};
+
+export default function HomePage() {
+	return <LandingPage />;
 }
