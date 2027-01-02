@@ -158,18 +158,23 @@ export function ReportDemo() {
 			</div>
 			<div className="border-t border-light-outline-variant/60 p-5 sm:p-6 min-[60rem]:border-t-0 min-[60rem]:border-l">
 				<h2 className="mb-3 font-bold">Ticket progress</h2>
-				<div role="group" aria-label="Show ticket stage" className="grid grid-cols-2 gap-x-2 sm:max-md:grid-cols-4 min-[60rem]:grid-cols-1">
+				<div role="group" aria-label="Show ticket stage" className="grid grid-cols-1">
 					{report.messages.map(([label], index) => (
-						<button key={label} type="button" aria-pressed={stage === index}
-							className={cn("relative flex min-h-12 cursor-pointer items-center gap-2 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-light-primary focus-visible:outline-2 focus-visible:outline-clear-blue aria-pressed:text-light-primary lg:text-sm min-[60rem]:min-h-16 min-[60rem]:not-last:before:absolute min-[60rem]:not-last:before:top-1/2 min-[60rem]:not-last:before:left-2.5 min-[60rem]:not-last:before:h-full min-[60rem]:not-last:before:w-px",
-								index < stage ? "text-light-on-surface before:bg-teal-500" : "before:bg-light-outline-variant")}
-							onClick={() => setStage(index)}>
-							<span aria-hidden className={cn("relative grid size-5 shrink-0 place-items-center rounded-full border bg-light-surface-container-lowest", index < stage ? "border-light-primary bg-deep-teal text-white" : "border-light-outline-variant")}>
-								{index < stage && <Check className="size-3.5" />}
-								{stage === index && <motion.span initial={reduced ? false : { scale: 0.6 }} animate={{ scale: 1 }} className="absolute inset-0 rounded-full border-[5px] border-light-primary ring-4 ring-teal-50 dark:ring-teal-950" />}
-							</span>
-							{label}
-						</button>
+						<div key={label} className="relative">
+							{index < report.messages.length - 1 && (
+								<span aria-hidden className={cn("pointer-events-none absolute top-1/2 left-2.5 z-0 h-full w-px", index < stage ? "bg-teal-500" : "bg-light-outline-variant")} />
+							)}
+							<button type="button" aria-pressed={stage === index}
+								className={cn("relative z-10 grid min-h-12 w-full cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-2 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-light-primary focus-visible:outline-2 focus-visible:outline-clear-blue aria-pressed:text-light-primary lg:text-sm min-[60rem]:min-h-16",
+									index < stage && "text-light-on-surface")}
+								onClick={() => setStage(index)}>
+								<span aria-hidden className={cn("relative grid size-5 place-items-center rounded-full border bg-light-surface-container-lowest", index < stage ? "border-light-primary bg-deep-teal text-white" : "border-light-outline-variant")}>
+									{index < stage && <Check className="size-3.5" />}
+									{stage === index && <motion.span initial={reduced ? false : { scale: 0.6 }} animate={{ scale: 1 }} className="absolute inset-0 rounded-full border-[5px] border-light-primary ring-4 ring-teal-50 dark:ring-teal-950" />}
+								</span>
+								<span>{label}</span>
+							</button>
+						</div>
 					))}
 				</div>
 			</div>
